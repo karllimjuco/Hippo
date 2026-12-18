@@ -1,3 +1,4 @@
+import {beginFold,paperSound,tint} from './turn.js'
 import {commons,gallery} from './online.js'
 import {art} from './art.js'
 import {get,set,del} from 'idb-keyval'
@@ -6,7 +7,7 @@ import {esc as e,parse,data,pdf,render,convert,archive,images,pic,epub} from './
 const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),dialog=$('dialog'),reader=$('#reader'),page=$('#page'),controls=$('#controls'),touch=$('#touch')
 const icon=i=>createElement(i).outerHTML,button=(a,i,t='',cls='',name='')=>'<button class="'+cls+'" data-a="'+e(a)+'" aria-label="'+e(name||t||a.split(':')[0])+'">'+(i?icon(i):'')+t+'</button>',item=(a,i,t)=>button(a,i,t,'item'),circle=(a,i,name)=>button(a,i,'','circle',name)
 const read=(k,d)=>JSON.parse(localStorage.getItem(k)||'null')??d,write=(k,v)=>localStorage.setItem(k,JSON.stringify(v))
-let books=read('books',null),log=read('log',{}),opt={mode:'glass',dark:false,sort:'Recent',size:19,margin:25,spacing:1.65,font:'Lora',paper:'Ivory',turn:'Curl',haptic:true,sound:false,grain:12,align:'left',goal:20,...read('opt',{})}
+let books=read('books',null),log=read('log',{}),opt={mode:'glass',dark:false,sort:'Recent',size:19,margin:25,spacing:1.65,font:'Lora',paper:'Ivory',turn:'Curl',haptic:true,rustle:true,grain:12,align:'left',goal:20,...read('opt',{})}
 let tab='Library',filter='',query='',picked,active,content,doc,z,keys,num=1,index=0,last,session=0,stamp=0,timer,version=0,network=[],searchMode='Library'
 const save=()=>{write('books',books.map(({img,...b})=>b));write('opt',opt);write('log',log)}
 const book=id=>books.find(x=>x.id===id)
@@ -38,8 +39,8 @@ function grid(list){return '<div class="grid">'+list.map(b=>'<div class="book">'
 function draw(){
  theme();nav.innerHTML=['Home','Library','Activity','Search'].map((t,i)=>button('tab:'+t,[BookOpen,Library,ChartNoAxesColumn,Search][i],t,tab===t?'selected':'')).join('')
  let list=books.slice().sort((a,b)=>opt.sort==='Title'?a.title.localeCompare(b.title):opt.sort==='Progress'?b.progress-a.progress:(b.last||b.added)-(a.last||a.added))
- let html='<header><h1>'+tab+'</h1><div class="row">'+(tab==='Library'?circle('sort',ArrowDownWideNarrow,'Sort and filter'):'')+circle('add',Plus,'Add book')+circle('settings',Ellipsis,'Settings')+'</div></header>'
- if(tab==='Library')html+=tabs(['Liquid Glass','E Ink'],opt.mode==='ink'?'E Ink':'Liquid Glass','mode')+(filter?button('clear',X,e(filter)):'')+grid(list.filter(b=>!filter||(filter==='Reading'?b.progress<100&&b.last:filter==='Finished'?b.progress===100:b.folder===filter)))
+ let html='<header><h1>'+tab+'</h1><div class="row">'+(tab==='Library'?circle('sort',ArrowDownWideNarrow,'Sort and filter'):'')+(tab==='Activity'?'':circle('add',Plus,'Add book'))+circle('settings',Ellipsis,'Settings')+'</div></header>'
+ if(tab==='Library')html+=(filter?button('clear',X,e(filter)):'')+grid(list.filter(b=>!filter||(filter==='Reading'?b.progress<100&&b.last:filter==='Finished'?b.progress===100:b.folder===filter)))
  if(tab==='Home')html+='<div class="panel"><div class="row"><div><small>Today’s reading</small><h2>'+time(total(date()))+' / '+opt.goal+'m</h2></div>'+circle('tab:Activity',ArrowRight,'Activity')+'</div><progress style="width:100%;accent-color:var(--accent)" max="'+opt.goal*60+'" value="'+total(date())+'"></progress></div><h2>Continue reading</h2>'+grid(books.filter(b=>b.last&&b.progress<100).sort((a,b)=>b.last-a.last).slice(0,2))+'<h2>Recently added</h2>'+grid(books.slice().sort((a,b)=>b.added-a.added).slice(0,4))
  if(tab==='Activity')html+=activity()
  if(tab==='Search')html+=tabs(['Library','PDFs','Classics','Manga'],searchMode,'source')+'<form id="search" class="row"><input aria-label="Search titles" placeholder="Title or author" value="'+e(query)+'">'+circle('submit',Search,'Search')+'</form><div id="results">'+(searchMode==='Library'?grid(list.filter(b=>(b.title+' '+b.author).toLowerCase().includes(query.toLowerCase()))):(searchMode==='Manga'?item('gallery',Download,'Hokusai Manga · historic prints'):'')+'<p class="mut">'+(searchMode==='PDFs'?'Search public domain PDF scans on Wikimedia Commons.':searchMode==='Manga'?'Search manga metadata on AniList. Import your own CBZ or PDF to read chapters.':'Search Project Gutenberg via Gutendex for downloadable classics.')+'</p>')+'</div>'
@@ -51,11 +52,13 @@ function activity(){
  let colors=['var(--line)','#b7ddc0','#74bf8d','#329262','#11573a'],days=Array.from({length:365+((new Date().getDay()+6)%7)},(_,i)=>ago(364+(new Date().getDay()+6)%7-i))
  let sum=Object.keys(log).reduce((a,d)=>a+total(d),0),streak=0
  while(total(ago(streak)))streak++
- let week=days.slice(-7),max=Math.max(60,...week.map(total))
- return '<h2>'+time(sum)+' read</h2><p class="mut">'+streak+' day streak · '+books.filter(b=>b.progress===100).length+' finished</p><div class="panel"><h3>Reading calendar</h3><small>'+days[0]+' — '+date()+'</small><div class="scroll"><div class="heat">'+days.map(d=>'<button data-a="day:'+d+'" aria-label="'+d+' '+time(total(d))+'" style="background:'+colors[total(d)===0?0:total(d)<600?1:total(d)<1800?2:total(d)<3600?3:4]+'"></button>').join('')+'</div></div><small class="legend">Less '+colors.map(c=>'<i class="sq" style="background:'+c+'"></i>').join('')+' More</small><p>Tap a square for that day’s books and reading time.</p><small>Light to dark · under 10, 10–29, 30–59, 60+ minutes</small></div><div class="panel"><h3>Last 7 days · '+time(week.reduce((s,d)=>s+total(d),0))+'</h3><div class="bars">'+week.map(d=>'<div data-a="day:'+d+'" style="height:'+Math.max(2,total(d)/max*100)+'%"><small>'+Number(d.slice(-2))+'</small></div>').join('')+'</div></div>'+books.filter(b=>b.time).map(b=>item('more:'+b.id,Book,e(b.title)+' · '+time(b.time))).join('')
+ let week=days.slice(-7),max=Math.max(1,...week.map(total))
+ const cells=days.map(d=>'<button data-a="day:'+d+'" aria-label="'+d+' '+time(total(d))+'" style="background:'+colors[total(d)===0?0:total(d)<600?1:total(d)<1800?2:total(d)<3600?3:4]+'"></button>').join('')
+ return '<div class="summary"><small>Today</small><strong>'+time(total(date()))+'</strong><progress max="'+opt.goal*60+'" value="'+total(date())+'"></progress><small>'+opt.goal+' min goal</small></div><div class="row"><h3>Last 7 days</h3><b>'+time(week.reduce((s,d)=>s+total(d),0))+'</b></div><div class="bars">'+week.map(d=>'<button data-a="day:'+d+'" aria-label="'+d+' '+time(total(d))+'" style="height:'+Math.max(4,total(d)/max*100)+'%"><small>'+new Date(d+'T12:00').toLocaleDateString("en",{weekday:"short"})+'</small></button>').join('')+'</div><div class="row"><h3>Reading days</h3><small>'+streak+' day streak</small></div><div class="scroll"><div class="heat">'+cells+'</div></div><small class="legend">Less '+colors.map(c=>'<i class="sq" style="background:'+c+'"></i>').join('')+' More</small><details><summary>All time · '+time(sum)+'</summary>'+books.filter(b=>b.time).map(b=>item('more:'+b.id,Book,e(b.title)+' · '+time(b.time))).join('')+'</details>'
 }
+function formatName(b){return b.kind==='pdf'&&b.converted&&!b.original?'EPUB · reflowable':b.kind.toUpperCase()}
 function details(b){
- picked=b;sheet(b.title,'<small>'+e(b.author)+' · '+b.kind.toUpperCase()+'</small><div class="panel"><strong>'+b.progress+'% complete</strong><p>'+time(b.time)+' read'+(b.progress>2&&b.progress<100?' · ~'+time(b.time*(100-b.progress)/b.progress)+' left':'')+'</p></div>'+item('read:'+b.id,BookOpen,'Read')+item('covers',Image,'Find a cover online')+item('picture',Image,'Choose cover from device')+item('edit',PenLine,'Edit details & collection')+(b.kind==='pdf'?item('convert',ScanText,'Convert to EPUB')+(b.converted?item('switch',Book,b.original?'Read converted text':'Read original PDF'):''):'')+((b.converted||b.kind==='txt')?item('export',Download,'Save EPUB'):'')+item('remove',Trash2,'Remove from library'))
+ picked=b;sheet(b.title,'<small>'+e(b.author)+' · '+formatName(b)+'</small><div class="panel"><strong>'+b.progress+'% complete</strong><p>'+time(b.time)+' read'+(b.progress>2&&b.progress<100?' · ~'+time(b.time*(100-b.progress)/b.progress)+' left':'')+'</p></div>'+item('read:'+b.id,BookOpen,'Read')+item('covers',Image,'Find a cover online')+item('picture',Image,'Choose cover from device')+item('edit',PenLine,'Edit details & collection')+(b.kind==='pdf'?item('convert',ScanText,'Convert to EPUB')+(b.converted?item('switch',Book,b.original?'Read converted text':'Read original PDF'):''):'')+((b.converted||b.kind==='txt')?item('export',Download,'Save EPUB'):'')+item('remove',Trash2,'Remove from library'))
 }
 async function add(file,name=file.name){
  sheet('Importing…','<p>'+e(name)+'</p>');let {b,content}=await parse(file,name)
@@ -101,7 +104,7 @@ function options(readerMode=false){
  let choose=(k,label,list)=>'<label>'+label+'<select data-key="'+k+'">'+list.map(v=>'<option '+(opt[k]==v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
  let range=(k,label,min,max,step=1)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-key="'+k+'" value="'+opt[k]+'"></label>'
  let check=(k,label)=>'<label>'+label+'<input type="checkbox" data-key="'+k+'" '+(opt[k]?'checked':'')+'></label>'
- sheet(readerMode?'Reading preferences':'Hippo settings',check('dark','Dark appearance')+choose('paper','Paper',['Ivory','Cotton','Vintage','Newsprint','Sepia','Midnight','OLED'])+range('grain','Paper grain',0,45)+choose('font','Typeface',['Lora','Inter','Georgia','monospace'])+range('size','Text size',14,36)+range('margin','Margins',12,55)+range('spacing','Line spacing',1.2,2.2,.05)+choose('align','Alignment',['left','justify'])+choose('turn','Page turn',['Curl','Slide','Fade','Instant','Scroll'])+check('haptic','Page haptics')+check('sound','Paper sound')+choose('goal','Daily goal (min)',[5,10,15,20,30,45,60,90])+'<p class="mut">E Ink uses grayscale and instant turns. Reading time pauses after 3 idle minutes. Books and stats stay on this device.</p>'+item('close',Check,'Done'))
+ sheet(readerMode?'Reading preferences':'Hippo settings',tabs(['Liquid Glass','E Ink'],opt.mode==='ink'?'E Ink':'Liquid Glass','mode')+check('dark','Dark appearance')+choose('paper','Paper',['Ivory','Cotton','Vintage','Newsprint','Sepia','Midnight','OLED'])+range('grain','Paper grain',0,45)+choose('font','Typeface',['Lora','Inter','Georgia','monospace'])+range('size','Text size',14,36)+range('margin','Margins',12,55)+range('spacing','Line spacing',1.2,2.2,.05)+choose('align','Alignment',['left','justify'])+choose('turn','Page turn',['Curl','Slide','Fade','Instant','Scroll'])+check('haptic','Page haptics')+check('rustle','Page-turn sound')+choose('goal','Daily goal (min)',[5,10,15,20,30,45,60,90])+'<p class="mut">E Ink uses grayscale and instant turns. Reading time pauses after 3 idle minutes. Books and stats stay on this device.</p>'+item('close',Check,'Done'))
 }
 function saveFile(bytes){
  let blob=new Blob([bytes],{type:'application/epub+zip'})
@@ -148,7 +151,7 @@ async function layout(){
  if(content){
  let words=document.createElement('div');words.className='words';words.textContent=content;page.append(words);paintHighlights()
  if(scrolling){words.style.cssText='column-width:auto;overflow:auto;touch-action:pan-y';num=1+Math.ceil((words.scrollHeight-words.clientHeight)/words.clientHeight)
- words.onscroll=()=>{if(!active)return;last=Date.now();active.pos=words.scrollTop/Math.max(1,words.scrollHeight-words.clientHeight);active.progress=Math.max(index?1:0,Math.round(active.pos*100));index=Math.round(active.pos*(num-1))};words.onclick=()=>toggle()}
+ words.onscroll=()=>{if(!active)return;last=Date.now();active.pos=words.scrollTop/Math.max(1,words.scrollHeight-words.clientHeight);active.progress=Math.max(index?1:0,Math.round(active.pos*100));index=Math.round(active.pos*(num-1))};words.onclick=()=>{if(getSelection().isCollapsed)toggle()};words.onpointerup=()=>setTimeout(()=>{let sel=getSelection();if(sel.rangeCount&&!sel.isCollapsed&&sel.anchorNode===words.firstChild){selection={q:sel.toString().slice(0,2000),off:sel.getRangeAt(0).startOffset,pos:active.pos};annotate()}},100)}
  else num=Math.max(1,Math.round((words.scrollWidth+2*opt.margin)/innerWidth))
  }else num=active.count
  index=Math.round(active.pos*(num-1));await show(index);if(!controls.hidden)menu()
@@ -156,62 +159,147 @@ async function layout(){
 async function show(i){
  let v=++version
  if(content){
- let w=$('.words')
+ let w=$('#page .words')
  if(scrolling)w.scrollTop=active.pos*(w.scrollHeight-w.clientHeight)
  else w.scrollLeft=i*innerWidth
  }else if(doc){
- let canvas=await render(doc,i,Math.min(2000,innerWidth*devicePixelRatio*1.4));if(v===version)page.replaceChildren(canvas)
+ let canvas=await paintPdf(i);if(v===version){page.replaceChildren(canvas);restoreAreas(i)}
  }else{
  let img=new window.Image(),url=URL.createObjectURL(pic(z,keys[i]));img.src=url
- try{await img.decode();if(v===version)page.replaceChildren(img)}finally{URL.revokeObjectURL(url)}
+ try{await img.decode();if(v===version){page.replaceChildren(img);restoreAreas(i)}}finally{URL.revokeObjectURL(url)}
  }}
 function menu(){
  controls.hidden=false
- controls.innerHTML='<div class="bar">'+button('exit',ChevronLeft,'','','Library')+button('contents',AlignLeft,'','','Contents')+button('bookmark',Bookmark,active.marks.some(m=>Math.abs(m-active.pos)<.0001)?'✓':'','','Bookmark')+button('prefs',null,'Aa')+button('stats',Ellipsis,'','','Reading details')+'</div><div class="bar bottom"><span>'+(index+1)+' / '+num+'</span><span>'+active.progress+'%</span><input aria-label="Reading progress" type="range" min="0" max="'+(num-1)+'" value="'+index+'" id="seek"></div>'
+ controls.innerHTML='<div class="bar">'+button('exit',ChevronLeft,'','','Library')+button('contents',AlignLeft,'','','Contents')+button('bookmark',Bookmark,active.marks.some(m=>Math.abs(m-active.pos)<.0001)?'✓':'','','Bookmark')+button('prefs',null,'Aa')+button('notes',PenLine,'','','Highlights and notes')+button('stats',Ellipsis,'','','Reading details')+'</div><div class="bar bottom"><small>'+formatName(active)+'</small><span>'+(index+1)+' / '+num+'</span><span>'+active.progress+'%</span><input aria-label="Reading progress" type="range" min="0" max="'+(num-1)+'" value="'+index+'" id="seek"></div>'
 }
 function toggle(){if(!controls.hidden)controls.hidden=true;else menu()}
 function exit(){
- if(!active)return;tick();save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
+ if(!active)return;touch.onpointercancel();tick();save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
+}
+function prepareSound(){
+ if(!opt.rustle)return
+ try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}
 }
 function feedback(){
  if(opt.haptic){if(window.HippoNative)HippoNative.pulse();else navigator.vibrate?.(9)}
- if(opt.sound){audio??=new AudioContext();let src=audio.createBufferSource(),buf=audio.createBuffer(1,Math.floor(audio.sampleRate*.14),audio.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=.035*(Math.random()*2-1)*Math.sin(Math.PI*i/ch.length);src.buffer=buf;src.connect(audio.destination);src.start()}
+ if(opt.rustle&&audio)paperSound(audio)
 }
 function jump(p){
- active.pos=Math.max(0,Math.min(1,p));index=Math.round(active.pos*(num-1));active.progress=Math.max(index?1:0,Math.round(active.pos*100));show(index).catch(fail);save();if(!controls.hidden)menu()
+ active.pos=Math.max(0,Math.min(1,p));index=Math.round(active.pos*(num-1));active.progress=Math.round(active.pos*100);show(index).catch(fail);save();if(!controls.hidden)menu()
 }
 function effect(){return opt.mode==='ink'||matchMedia('(prefers-reduced-motion:reduce)').matches?'Instant':opt.turn}
-function fold(d,p,y){
- if(!flip){flip=document.createElement('div');flip.className='sheet';reader.insertBefore(flip,touch)
- if(content){let ghost=$('.words').cloneNode(true);ghost.style.cssText='width:calc(100vw - 2 * var(--margin));opacity:.13;transform:scaleX(-1);pointer-events:none';flip.append(ghost);ghost.scrollLeft=index*innerWidth}}
- let x=p*innerWidth,skew=(y/innerHeight-.5)*12*d
- flip.style.cssText='overflow:hidden;width:'+x+'px;'+(d>0?'right':'left')+':0;'+(d>0?'left':'right')+':auto;transform-origin:'+(d>0?'right':'left')+' center;transform:skewY('+skew+'deg);background-image:linear-gradient('+(d>0?90:270)+'deg,#0003,transparent 14%,#fff3 45%,#0001 80%,#0004),var(--grain);border-radius:'+Math.min(x*.08,20)+'px;'
-}
+const target=d=>index+d*(active.rtl?-1:1)
+function lift(d,y){
+ let dest=target(d)
+ if(dest<0||dest>=num||effect()!=='Curl')return
+ const under=document.createElement('div');under.className='under'
+ flip=beginFold(page,under,d,y)
+ if(content){
+ let w=$('#page .words').cloneNode(true);under.append(w);w.scrollLeft=dest*innerWidth
+ }else if(doc)paintPdf(dest).then(c=>under.append(c)).catch(()=>{})
+ else{
+ let img=new window.Image(),url=URL.createObjectURL(pic(z,keys[dest]));img.src=url;under.append(img);img.decode().catch(()=>{}).finally(()=>URL.revokeObjectURL(url))
+ }}
 async function turn(d,y=innerHeight/2){
  if(!active||turning)return
- let dest=index+d*(active.rtl?-1:1)
- if(dest<0||dest>=num){flip?.remove();flip=null;toast(dest<0?'Beginning of book':'End of book');return}
+ let dest=target(d)
+ if(dest<0||dest>=num){toast(dest<0?'Beginning of book':'End of book');return}
  turning=true;controls.hidden=true
  try{
- let mode=effect()
+ let mode=effect();feedback()
  if(mode==='Curl'){
- fold(d,Math.max(.05,(flip?.offsetWidth||0)/innerWidth),y)
- await flip.animate([{width:flip.offsetWidth+'px'},{width:'105%'}],{duration:195,easing:'ease-out',fill:'forwards'}).finished
+ if(!flip)lift(d,y)
+ await flip.finish(true)
  }else if(mode==='Slide'||mode==='Fade')await page.animate([{opacity:1},{opacity:0,transform:mode==='Slide'?'translateX('+(-d*32)+'%)':'none'}],{duration:135}).finished
  if(!active)return
- await show(dest);if(!active)return;index=dest;position();save();feedback()
- if(mode!=='Instant')page.animate([{opacity:.62},{opacity:1}],{duration:140})
+ await show(dest);if(!active)return;index=dest;position();save()
+ if(mode!=='Instant'&&mode!=='Curl')page.animate([{opacity:.62},{opacity:1}],{duration:140})
  }catch(err){if(active)fail(err)}finally{flip?.remove();flip=null;turning=false}
 }
-touch.onpointerdown=ev=>{if(turning)return;touch.setPointerCapture(ev.pointerId);drag=[ev.clientX,ev.clientY]}
-touch.onpointermove=ev=>{if(!drag||effect()!=='Curl')return;let dx=drag[0]-ev.clientX;if(Math.abs(dx)>8)fold(Math.sign(dx),Math.abs(dx)/innerWidth,ev.clientY)}
-touch.onpointercancel=()=>{drag=null;flip?.remove();flip=null}
-touch.onpointerup=ev=>{
- if(!drag)return;let dx=drag[0]-ev.clientX,x=drag[0]/innerWidth;drag=null
- if(Math.abs(dx)>innerWidth*.16)return turn(Math.sign(dx),ev.clientY)
- if(flip){let f=flip;flip=null;f.animate([{width:f.offsetWidth+'px'},{width:0}],{duration:155}).finished.then(()=>f.remove());return}
- if(x<.27||x>.73)turn(x<.27?-1:1,ev.clientY);else toggle()
+let hold,selection
+function offsetAt(x,y){
+ touch.style.pointerEvents='none'
+ const r=document.caretRangeFromPoint(x,y)
+ touch.style.pointerEvents=''
+ return r?.startContainer===$('#page .words')?.firstChild?r.startOffset:null
 }
+function mediaRect(){
+ let m=page.querySelector('canvas,img');if(!m)return
+ let w=m.naturalWidth||m.width,h=m.naturalHeight||m.height,fit=Math.min(innerWidth/w,innerHeight/h)
+ return {x:(innerWidth-w*fit)/2,y:(innerHeight-h*fit)/2,w:w*fit,h:h*fit}
+}
+function markArea(n,temp=false){
+ let box=mediaRect();if(!box)return
+ let [x,y,w,h]=n.area,el=document.createElement('div')
+ el.className=temp?'mark preview':'mark'
+ el.style.cssText='left:'+(box.x+box.w*x)+'px;top:'+(box.y+box.h*y)+'px;width:'+box.w*w+'px;height:'+box.h*h+'px'
+ page.append(el)
+}
+function restoreAreas(i){
+ if(content)return
+ page.querySelectorAll('.mark').forEach(el=>el.remove())
+ for(let n of active.notes||[])if(n.area&&n.page===i)markArea(n)
+}
+function selectTo(x,y){
+ if(content){
+ let end=offsetAt(x,y)??selection.start
+ let a=Math.min(end,selection.start),b=Math.max(selection.end,end)
+ if(b-a>2000)return
+ selection.off=a;selection.q=content.slice(a,b)
+ let r=new Range(),node=$('#page .words').firstChild;r.setStart(node,a);r.setEnd(node,b)
+ let s=getSelection();s.removeAllRanges();s.addRange(r)
+ }else{
+ const box=mediaRect();if(!box)return
+ let a=Math.max(0,Math.min(drag[0],x)-box.x),b=Math.max(0,Math.min(drag[1],y)-box.y)
+ selection.area=[a/box.w,b/box.h,Math.min(box.w-a,Math.max(30,Math.abs(x-drag[0])))/box.w,Math.min(box.h-b,Math.max(17,Math.abs(y-drag[1])))/box.h]
+ $('.preview')?.remove();markArea(selection,true)
+ }}
+function startSelection(){
+ if(!active||!drag||flip)return
+ if((drag[0]<32||drag[0]>innerWidth-32)&&effect()==='Curl'){lift(drag[0]<32?-1:1,drag[1]);flip?.move(24,drag[1]);return}
+ let [x,y]=drag
+ if(content){
+ let o=offsetAt(x,y);if(o==null)return
+ let a=o,b=o;while(a>0&&!/\s/.test(content[a-1]))a--;while(b<content.length&&!/\s/.test(content[b]))b++
+ selection={start:a,end:b,pos:active.pos}
+ }else{
+ let box=mediaRect();if(!box||y<box.y||y>box.y+box.h||x<box.x||x>box.x+box.w)return
+ selection={page:index,pos:active.pos}
+ }
+ controls.hidden=true;selectTo(x,y)
+}
+function annotate(){
+ if(!selection)return
+ sheet('Highlight', (selection.q?'<p>'+e(selection.q.slice(0,240))+'</p>':'')+'<input id="annotation" placeholder="Add a note (optional)" maxlength="500">'+item('annotate',PenLine,'Save highlight'))
+ dialog.addEventListener('close',()=>{selection=null;getSelection().removeAllRanges();$('.preview')?.remove()},{once:true})
+}
+touch.onpointerdown=ev=>{
+ if(turning||drag)return
+ prepareSound();touch.setPointerCapture(ev.pointerId);drag=[ev.clientX,ev.clientY]
+ hold=setTimeout(startSelection,410)
+}
+touch.onpointermove=ev=>{
+ if(!drag)return
+ let dx=drag[0]-ev.clientX
+ if(selection)return selectTo(ev.clientX,ev.clientY)
+ if(Math.hypot(dx,ev.clientY-drag[1])>7)clearTimeout(hold)
+ if(!flip&&Math.abs(dx)>8)lift(Math.sign(dx),drag[1])
+ if(flip)flip.move(Math.max(0,flip.d*dx),ev.clientY)
+}
+touch.onpointercancel=()=>{clearTimeout(hold);selection=null;drag=null;flip?.remove();flip=null;$('.preview')?.remove();getSelection().removeAllRanges()}
+touch.onpointerup=async ev=>{
+ clearTimeout(hold);if(!drag)return
+ let dx=drag[0]-ev.clientX,x=drag[0]/innerWidth,y=drag[1];drag=null
+ if(selection)return annotate()
+ if(Math.abs(dx)>innerWidth*.16&&(!flip||flip.d===Math.sign(dx)))return turn(Math.sign(dx),y)
+ if(flip){turning=true;await flip.finish(false);flip?.remove();flip=null;turning=false;return}
+ if(x<.27||x>.73)turn(x<.27?-1:1,y);else toggle()
+}
+async function paintPdf(i){
+ let c=await render(doc,i,Math.min(2000,innerWidth*devicePixelRatio*1.4))
+ return tint(c,reader.style.getPropertyValue('--paper'),reader.style.getPropertyValue('--text'))
+}
+
 window.onresize=()=>{if(active)layout().catch(fail)}
 window.hippoBack=()=>{if(dialog.open)dialog.close();else if(active)exit();else if(tab!=='Library'){tab='Library';draw()}else return false;return true}
 window.onkeydown=ev=>{if(dialog.open||!active)return;if(ev.key==='Escape')exit();if(ev.key==='ArrowRight')turn(1);if(ev.key==='ArrowLeft')turn(-1)}
@@ -219,7 +307,7 @@ async function action(a){
  let [k,id]=a.split(':'),b=picked
  switch(k){
  case 'tab':tab=id;query='';draw();window.scrollTo(0,0);break
- case 'mode':opt.mode=id==='E Ink'?'ink':'glass';save();draw();break
+ case 'mode':opt.mode=id==='E Ink'?'ink':'glass';save();draw();if(active)await layout();dialog.close();break
  case 'source':searchMode=id;query='';draw();break
  case 'submit':$('#search')?.requestSubmit();break
  case 'scan':await download(network[id].url);break
@@ -245,18 +333,38 @@ async function action(a){
  case 'picture':dialog.close();$('#picture').click();break
  case 'cover':await changeCover(await (await request('https://covers.openlibrary.org/b/id/'+id+'-L.jpg')).blob());break
  case 'remove':sheet('Remove book?','<p>This removes the local copy of '+e(b.title)+' and its bookmarks.</p>'+item('delete',Trash2,'Remove this book')+item('close',X,'Cancel'));break
- case 'delete':books=books.filter(x=>x!==b);save();for(let s of ['','text','cover'])await del(b.id+s);dialog.close();draw();break
- case 'convert':sheet('PDF to EPUB','<p>Keep the PDF and add a reflowable text version. Tables, images and complex layouts may be lost. English OCR can take several minutes.</p>'+item('run:text',Book,'Extract text')+item('run:ocr',ScanText,'Use OCR on image-only pages'));break
+ case 'delete':books=books.filter(x=>x!==b);save();for(let s of ['','text','cover','epub'])await del(b.id+s);dialog.close();draw();break
+ case 'readerFormat':picked=active;exit();return action(picked.converted?'switch':'convert')
+ case 'convert':sheet('Convert to EPUB','<p>Keep the PDF and create adjustable text. English OCR reads scanned pages. Images and tables may change.</p>'+item('run:ocr',ScanText,'Convert · automatic OCR')+item('run:text',Book,'Text only · faster'));break
  case 'run':{
- let d=await pdf(await get(b.id))
- try{let txt=await convert(d,(i,n)=>sheet('Converting…','<p>Page '+i+' of '+n+'</p>'),id==='ocr')
- await set(b.id+'text',txt);b.converted=true;b.original=false;save();sheet('Converted','<p>'+e(txt.slice(0,260))+'…</p>'+item('read:'+b.id,BookOpen,'Read now')+item('export',Download,'Save EPUB'))}finally{await d.destroy()}break}
+ let d=await pdf(await get(b.id)),cancelled=false
+ const stop=()=>{cancelled=true}
+ dialog.addEventListener('close',stop)
+ try{let txt=await convert(d,(i,n)=>{
+ if(cancelled)throw Error('Conversion cancelled. Your original is unchanged.')
+ sheet('Creating EPUB','<progress max="'+n+'" value="'+(i-1)+'"></progress><p>Page '+i+' of '+n+'</p>'+item('close',X,'Cancel'))
+ },id==='ocr')
+ if(cancelled)break
+ let bytes=epub(b,txt)
+ await set(b.id+'epub',bytes);await set(b.id+'text',txt);b.converted=true;b.original=false;save();draw()
+ sheet('EPUB ready','<p>'+e(txt.slice(0,260))+'…</p>'+item('read:'+b.id,BookOpen,'Read EPUB')+item('export',Download,'Save EPUB to device')+item('switch',Book,'Read original PDF'))
+ }catch(err){if(!cancelled)sheet('Could not convert','<p>'+e(err.message)+'</p>'+item('run:ocr',ScanText,'Retry with English OCR')+item('read:'+b.id,BookOpen,'Read original'))}
+ finally{dialog.removeEventListener('close',stop);await d.destroy()}break}
  case 'switch':b.original=!b.original;save();await openBook(b);break
- case 'export':saveFile(epub(b,await get(b.id+'text')));break
+ case 'export':saveFile((await get(b.id+'epub'))||epub(b,await get(b.id+'text')));break
  case 'exit':exit();break
  case 'bookmark':{let m=active.marks.findIndex(p=>Math.abs(p-active.pos)<.0001);if(m===-1)active.marks.push(active.pos);else active.marks.splice(m,1);save();menu();toast(m===-1?'Bookmark added':'Bookmark removed');break}
  case 'prefs':options(true);break
- case 'stats':tick();sheet(active.title,'<h3>'+active.progress+'% complete</h3><p>Session · '+time(session)+'<br>Total · '+time(active.time)+'</p>'+item('contents',Bookmark,'Bookmarks & chapters')+item('notes',PenLine,'Highlights & notes')+item('prefs',Settings,'Reading preferences')+(!content?item('direction',ArrowRight,active.rtl?'Switch to left-to-right':'Switch to right-to-left'):'')+(content?item('find',Search,'Search in book'):''));break
+ case 'stats':tick();sheet(active.title,'<h3>'+active.progress+'% complete</h3><p>Session · '+time(session)+'<br>Total · '+time(active.time)+'</p>'+(active.kind==='pdf'?item('readerFormat',Book,active.converted?(active.original?'Read EPUB':'Read original PDF'):'Convert to EPUB'):'')+item('contents',Bookmark,'Bookmarks & chapters')+item('notes',PenLine,'Highlights & notes')+item('prefs',Settings,'Reading preferences')+(!content?item('direction',ArrowRight,active.rtl?'Switch to left-to-right':'Switch to right-to-left'):'')+(content?item('find',Search,'Search in book'):''));break
+ case 'annotate':{
+ let note=$('#annotation').value.trim()
+ ;(active.notes??=[]).push({...selection,note});save();dialog.close();paintHighlights();restoreAreas(index);toast('Highlight saved');break}
+ case 'noteJump':{
+ const n=active.notes[+id]
+ if(active.kind==='pdf'&&active.converted&&(n.area&&content||n.q&&!content)){
+ const current=active;dialog.close();exit();current.original=!!n.area;await openBook(current)
+ }
+ dialog.close();jump(n.q&&content?locate(n.off):n.pos);controls.hidden=true;break}
  case 'notes':showNotes();break
  case 'saveNote':{
  let q=$('#quote')?.value.trim()||'',note=$('#note').value.trim()
@@ -266,36 +374,37 @@ async function action(a){
  if(q&&off<0){$('#noteError').textContent='Enter an exact phrase from the book.';break}
  let pos=q?locate(off):active.pos
  ;(active.notes??=[]).push({note,q,off,pos});save();paintHighlights();showNotes();break}
- case 'deleteNote':active.notes.splice(+id,1);save();paintHighlights();showNotes();break
+ case 'deleteNote':active.notes.splice(+id,1);save();paintHighlights();restoreAreas(index);showNotes();break
  case 'direction':active.rtl=!active.rtl;save();dialog.close();break
  case 'contents':sheet('Bookmarks & chapters',active.marks.map(p=>item('jump:'+p,Bookmark,Math.round(p*100)+'%')).join('')+(active.chapters||[]).map(([t,o])=>item('jump:'+locate(o),Book,e(t))).join('')+'<p class="mut">Tap the bookmark icon to save a page.</p>');break
  case 'find':sheet('Find text','<input id="phrase" placeholder="Word or phrase">'+item('matches',Search,'Find')+'<div id="matches"></div>');break
  case 'matches':{let q=$('#phrase').value.toLowerCase().trim(),txt=content.toLowerCase(),i=-1,s='';if(q)for(let n=0;n<25;n++){i=txt.indexOf(q,i+1);if(i<0)break;s+=item('jump:'+locate(i),Search,e(content.slice(Math.max(i-18,0),i+50)))}$('#matches').innerHTML=s||'No matches';break}
  case 'jump':dialog.close();jump(+id);controls.hidden=true;break
  }}
-function locate(i){let w=$('.words'),r=new Range();r.setStart(w.firstChild,Math.min(i,content.length));r.collapse(true);let box=r.getBoundingClientRect();return scrolling?(box.y-w.getBoundingClientRect().y+w.scrollTop)/Math.max(1,w.scrollHeight-w.clientHeight):Math.floor((box.x+w.scrollLeft)/innerWidth)/Math.max(1,num-1)}
+function locate(i){let w=$('#page .words'),r=new Range();r.setStart(w.firstChild,Math.min(i,content.length));r.collapse(true);let box=r.getBoundingClientRect();return scrolling?(box.y-w.getBoundingClientRect().y+w.scrollTop)/Math.max(1,w.scrollHeight-w.clientHeight):Math.floor((box.x+w.scrollLeft)/innerWidth)/Math.max(1,num-1)}
 async function changeCover(file){
  let bitmap=await createImageBitmap(file),c=document.createElement('canvas');c.width=420;c.height=Math.min(900,420*bitmap.height/bitmap.width);c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();picked.img=c.toDataURL('image/jpeg',.89);await set(picked.id+'cover',picked.img);draw();dialog.close()
 }
 document.onclick=ev=>{let target=ev.target.closest('[data-a]');if(target){ev.preventDefault();action(target.dataset.a).catch(fail)}}
 document.onchange=ev=>{
  let t=ev.target,k=t.dataset.key
- if(k){opt[k]=t.type==='checkbox'?t.checked:t.type==='range'||k==='goal'?+t.value:t.value;save();theme();if(active)layout().catch(fail);else draw()}
+ if(k){if(k==='rustle'&&t.checked){opt.rustle=true;prepareSound();if(audio)paperSound(audio)}opt[k]=t.type==='checkbox'?t.checked:t.type==='range'||k==='goal'?+t.value:t.value;save();theme();if(active)layout().catch(fail);else draw()}
  if(t.id==='seek')jump(+t.value/Math.max(1,num-1))
  if(t.id==='file'){let files=Array.from(t.files);t.value='';(async()=>{for(let f of files)await add(f)})().catch(fail)}
  if(t.id==='picture'&&t.files[0]){changeCover(t.files[0]).catch(fail);t.value=''}
 }
 function showNotes(){
- sheet('Highlights & notes',(content?'<input id="quote" maxlength="280" placeholder="Exact phrase to highlight (optional)">':'')+'<input id="note" maxlength="500" placeholder="Add a note here"><small id="noteError"></small>'+item('saveNote',PenLine,'Save')+(active.notes||[]).map((n,i)=>'<div class="row">'+item('jump:'+n.pos,Bookmark,e([n.q,n.note].filter(Boolean).join(' — ')))+circle('deleteNote:'+i,Trash2,'Delete note')+'</div>').join(''))
+ sheet('Highlights & notes',(content?'<input id="quote" maxlength="280" placeholder="Exact phrase to highlight (optional)">':'')+'<input id="note" maxlength="500" placeholder="Add a note here"><small id="noteError"></small>'+item('saveNote',PenLine,'Save')+(active.notes||[]).map((n,i)=>'<div class="row">'+item('noteJump:'+i,Bookmark,e([n.area?'Page '+(n.page+1):n.q,n.note].filter(Boolean).join(' — ')))+circle('deleteNote:'+i,Trash2,'Delete note')+'</div>').join(''))
 }
 function paintHighlights(){
  if(!CSS.highlights)return
  let ranges=[]
- if(content)for(let n of active.notes||[]){if(!n.q||n.off+n.q.length>content.length)continue
+ if(content)for(let n of active.notes||[]){if(!n.q||content.slice(n.off,n.off+n.q.length)!==n.q)continue
  let r=new Range(),node=$('.words').firstChild;r.setStart(node,n.off);r.setEnd(node,n.off+n.q.length);ranges.push(r)}
  CSS.highlights.set('quotes',new Highlight(...ranges))
 }
 start().catch(fail)
+
 
 
 

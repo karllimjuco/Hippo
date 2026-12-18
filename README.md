@@ -1,12 +1,19 @@
 # Hippo
 
-Android testing release 0.1.1. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.1.1.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.2.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.2.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+
+## New in 0.2.0
+
+- Drag an edge or a corner and hold to preview a fold. Pull back to cancel. Page-turn audio is enabled by default and can be toggled under Aa.
+- Hold a word in paged text and drag to mark a passage. On an original PDF or comic, hold and drag a rectangle instead. Release to add an optional note. Open the pen icon to revisit saved marks.
+- PDF backgrounds follow the selected paper. Grayscale images may also take on the paper tint. Original PDF layout is preserved.
+- Activity shows today, the last week and the calendar. Expand All time for individual books.
 
 ## Start reading
 
-- Open a cover. Swipe or tap either edge to turn. Tap the center to reveal the controls. Use Aa for type, paper, grain, animation, sound and haptics. The E Ink library tab applies a grayscale theme and instant turns.
+- Open a cover. Swipe or tap either edge to turn. Tap the center to reveal the controls. Use Aa for type, paper, grain, animation, sound and haptics. Choose the three dots at the top of Library to switch themes. E Ink applies a grayscale theme and instant turns.
 - Tap the three dots under a book for reading time, estimated time left, cover lookup, collection editing or PDF conversion. Read the original again from this menu.
-- Tap + to import local PDF, EPUB, TXT or CBZ files. The 150 MB limit is an upper bound. Large books, image-heavy scans and conversion jobs may run out of memory. Use English OCR for pages with no text layer. Keep the original. Export is a basic text EPUB without complex formatting or embedded images.
+- Tap + to import local PDF, EPUB, TXT or CBZ files. The 150 MB limit is an upper bound. Large books, image-heavy scans and conversion jobs may run out of memory. Choose automatic English OCR for scans or short text layers. Tap Read EPUB to open reflowable text or Save EPUB to device to keep an external copy. The reader menu shows your active format. Keep the original. Export is a basic text EPUB without complex formatting or embedded images.
 - Use the reader menu for chapter links, saved places, exact-phrase highlights, notes and text search. Progress is approximate when type size changes. Image-only EPUB and DRM are unsupported.
 - Activity squares show daily time with a three-minute inactivity cutoff. Tap a square to inspect books. Reading history and files live in this installation. Removing app data or uninstalling erases them.
 - Online features send searches to Open Library, Gutendex, Wikimedia Commons or AniList on demand. The manga search is metadata only. Selected public-domain historical plates can be imported from Commons. For modern manga use an authorized local CBZ or PDF. Remote downloads depend on network, provider availability and CORS. Download in a browser and import locally if blocked.
@@ -30,4 +37,5 @@ The script generates a local testing key on first use. Keep hippo.p12 and hippo.
 ## Credits
 
 The four offline editions include their full Project Gutenberg notices in samples. See [Alice](https://www.gutenberg.org/ebooks/11), [Holmes](https://www.gutenberg.org/ebooks/1661), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) and [Moby-Dick](https://www.gutenberg.org/ebooks/2701). Font, icon and software licenses are bundled in assets/NOTICES.txt. No user library or signing material is included.
+
 

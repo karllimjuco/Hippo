@@ -18,9 +18,11 @@ export async function convert(doc,progress,ocr){
   for(let t of items){line+=t.str||'';if(t.hasEOL){lines.push(line.trim());line=''}}
   lines.push(line.trim())
   let s=lines.filter(Boolean).filter(l=>!/^\d{1,4}$/.test(l)).join('\n').replace(/-\n(?=[a-z])/g,'').replace(/([^.!?:”])\n/g,'$1 ').replaceAll('\n','\n\n')
-  if(!s.trim()&&ocr){
+  if(ocr&&s.trim().length<100){
+   // A scan can have only a page number or a short searchable header.
+   const previous=s.trim()
    worker??=await createWorker('eng',1,{workerPath:location.origin+'/worker.js',corePath:location.origin+'/core.wasm.js',langPath:location.origin,workerBlobURL:false})
-   s=(await worker.recognize(await render(doc,i-1,1550))).data.text
+   const recognized=(await worker.recognize(await render(doc,i-1,1550))).data.text.trim();s=recognized.length>previous.length?recognized:previous
   }
   if(s.trim())parts.push(s.trim())
  }}finally{await worker?.terminate()}
@@ -76,3 +78,4 @@ export function epub(b,txt){
  'text.xhtml':strToU8(xml+'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>'+esc(b.title)+'</title></head><body>'+html+'</body></html>'),
  'nav.xhtml':strToU8(xml+'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><ol><li><a href="text.xhtml">'+esc(b.title)+'</a></li></ol></nav></body></html>')})
 }
+
