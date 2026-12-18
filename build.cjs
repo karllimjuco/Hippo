@@ -14,5 +14,5 @@ require('esbuild').buildSync({entryPoints:['src/main.js'],bundle:true,format:'es
 fs.cpSync('samples','assets/samples',{recursive:true})
 const dirs=['@fontsource/inter','@fontsource/lora','lucide','fflate','idb-keyval','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','bmp-js','is-url','regenerator-runtime','wasm-feature-detect','zlibjs']
 fs.writeFileSync('assets/NOTICES.txt',dirs.map(d=>{let dir='node_modules/'+d,license=fs.readdirSync(dir).find(f=>/^licen[cs]e/i.test(f));return d+'\n'+(license?fs.readFileSync(dir+'/'+license,'utf8'):require('./'+dir+'/package.json').license)}).join('\n\n'))
-fs.copyFileSync('res/drawable-nodpi/mascot.png',out+'tamus.png')
-fs.copyFileSync('src/glasses.png',out+'glasses.png')
+
+fs.appendFileSync('assets/style.css','\n'+fs.readFileSync('src/mascot.css','utf8'))

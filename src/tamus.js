@@ -1,3 +1,4 @@
+import {mascot} from './mascot.js'
 // Tamus works locally. Only the date, cooldown and event counters persist.
 export function companion({read,write,button,esc,closeIcon,day}){
  const state=read('tamus.v1',{last:0,turn:0})
@@ -41,14 +42,14 @@ export function companion({read,write,button,esc,closeIcon,day}){
   const cap=opt.tamus==='Rarely'?1:2
   if(!visible&&!skip&&count<cap&&(!state.last||now-state.last>=4*3600000||((met||finished)&&now-state.last>=600000))){
    let msg
-   if(!state.last)msg={text:'Hey, I’m Tamus! Want a hand picking a book?',primary:books.length?['tamus:pick','Surprise me']:['add','Add a book'],secondary:['tamus:hide','Maybe later']}
+   if(!state.last)msg={text:'Hey, I’m Tamus! Can I pick a book for you?',primary:books.length?['tamus:pick','Surprise me']:['add','Add a book'],secondary:['tamus:hide','Maybe later']}
    else if(finished&&books.includes(finished)){
     state.finished=finished.id
-    msg={text:'You finished “'+finished.title+'”!',primary:['tab:Activity','See reading time']}
+    msg={cheer:true,text:'You finished “'+finished.title+'”!',primary:['tab:Activity','See reading time']}
     finished=null
    }else if(met){
     state.goal=today
-    msg={text:'That’s your '+opt.goal+'-minute goal! What’s one detail you want to remember?',primary:['tamus:hide','Got one']}
+    msg={cheer:true,text:'That’s your '+opt.goal+'-minute goal! What’s one detail you want to remember?',primary:['tamus:hide','Got one']}
    }else if(tab==='Activity'&&seconds>=60)msg={text:'You’ve read for '+Math.floor(seconds/60)+' minutes today. Tap a square to revisit a day.',glasses:true}
    else if(!books.length)msg={text:'What should we put on this shelf?',primary:['add','Add a book']}
    else if(state.turn%3===0){
@@ -59,9 +60,11 @@ export function companion({read,write,button,esc,closeIcon,day}){
    state.last=now;state.count=count+1;state.day=today;persist()
   }
   skip=false
-  if(!visible)return ''
+  const actor=(pose,n)=>'<button class="actor" data-a="tamus:hello" aria-label="Talk to Tamus">'+mascot(pose,n)+'</button>'
+  if(!visible)return tab==='Home'?'<div class="tamus idle">'+actor('idle',0)+'</div>':''
   const action=(pair,cls)=>pair?button(pair[0],null,pair[1],cls):''
-  return '<aside class="tamus" aria-label="Tamus"><img alt="" src="'+(visible.glasses?'glasses':'tamus')+'.png"><div><strong>Tamus</strong><p>'+esc(visible.text)+'</p><div class="replies">'+action(visible.primary,'yes')+action(visible.secondary,'later')+'</div></div>'+button('tamus:hide',closeIcon,'','dismiss','Dismiss Tamus')+'</aside>'
+  const pose=visible.cheer?'cheer':visible.glasses?'reading':visible.id?'pick':'wave'
+  return '<section class="tamus" aria-label="Tamus">'+actor(pose,visible.text.split(/\s+/).length)+'<div class="dialogue"><div class="speech"><p aria-live="polite">'+esc(visible.text)+'</p>'+button('tamus:hide',closeIcon,'','dismiss','Dismiss Tamus')+'</div><div class="replies">'+action(visible.primary,'yes')+action(visible.secondary,'later')+'</div></div></section>'
  }
  return {render,dismiss,finish,manual}
 }

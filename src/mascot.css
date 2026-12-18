@@ -1,0 +1,54 @@
+.tamus{display:flex;align-items:center;gap:5px;margin:6px -6px 18px;position:relative}
+.actor{padding:0;border-radius:0;flex:0 0 38%;max-width:172px;align-self:center;position:relative}
+.actor .buddy{display:block;width:100%;height:auto;overflow:visible}
+.dialogue{flex:1;min-width:0;margin-right:5px;align-self:center}
+.speech{background:var(--bg);border:2px solid var(--edge);border-radius:20px;position:relative;box-shadow:0 3px var(--edge);--edge:#e8e2dc}
+.dark .speech{--edge:#49433e}.ink .speech{--edge:#777}
+.speech:before{content:"";position:absolute;left:-10px;top:47%;width:15px;height:15px;background:var(--bg);border-left:2px solid var(--edge);border-bottom:2px solid var(--edge);transform:rotate(45deg) skew(-8deg,-8deg);border-radius:0 0 0 4px}
+.speech p{position:relative;font-size:15px;font-weight:700;line-height:1.36;letter-spacing:-.28px;margin:15px 25px 15px 15px;overflow-wrap:anywhere}
+.tamus .dismiss{position:absolute;right:-4px;top:-5px;color:var(--mut);height:40px;width:40px;padding:0}
+.dismiss svg{width:15px;height:15px}
+.replies{display:flex;flex-wrap:wrap;gap:3px;margin:11px 0 0 1px;align-items:center}
+.replies:empty{display:none}.replies button{font-size:13px;min-height:38px;font-weight:bold;padding:0 9px}
+.replies .yes{background:#75412c;color:#fff8ec;box-shadow:0 3px #482517;padding:0 12px}
+.replies .yes:active{transform:translateY(2px);box-shadow:0 1px #482517}
+.dark .yes{background:#f4d7b8;color:#42261a}.ink .yes{background:#151515;color:white}
+.tamus.idle{margin:0;justify-content:center}.idle .actor{flex-basis:112px}
+.tamus.idle+.panel{margin-top:0}
+@media(max-width:370px){.speech p{font-size:14px}.replies button{font-size:12px;padding:0 6px}}
+@media(prefers-reduced-motion:no-preference){
+ .buddy .breath{transform-origin:90px 181px;animation:breathe 3.6s ease-in-out infinite}
+ .buddy .head{transform-origin:90px 117px;animation:look 5.8s ease-in-out infinite}
+ .buddy .blink{transform-origin:0 0;animation:blink 4.8s linear infinite}
+ .buddy .ear{transform-origin:0 8px;animation:twitch 5.8s ease-in-out infinite}
+ .buddy .mouth{transform-origin:92px 102px;animation:chat .235s ease-in-out var(--syllables)}
+ .buddy.idle .mouth{animation:none;transform:scaleY(.45)}
+ .buddy .paw{transform-origin:0 0}
+ .buddy.wave .left{animation:wave 1.85s cubic-bezier(.37,.04,.29,1)}
+ .buddy.wave .head{animation:greet 1.9s ease-in-out,look 5.8s 1.9s ease-in-out infinite}
+ .buddy.pick .right{animation:offer 1.7s ease-in-out}
+ .buddy.cheer .paw{animation:wave 1.7s ease-in-out}
+ .buddy.cheer .jump{transform-origin:90px 198px;animation:hop .65s ease-in-out 2}
+ .buddy.cheer .ground{transform-origin:90px 198px;animation:shrink .65s ease-in-out 2}
+ .buddy.reading .specs{animation:specs .48s ease-out}
+ .buddy .littleBook{transform-origin:90px 172px;animation:book 3s ease-in-out infinite}
+ .speech{transform-origin:0 55%;animation:speak .38s cubic-bezier(.15,.88,.35,1.23)}
+ @keyframes breathe{50%{transform:scale(1.012,1.022)}}
+ @keyframes look{34%,65%{transform:rotate(0)}44%,55%{transform:rotate(4deg) translateY(2px)}}
+ @keyframes blink{0%,35%,39%,82%,86%,100%{transform:scaleY(1)}37%,84%{transform:scaleY(.07)}}
+ @keyframes twitch{65%,73%,80%{transform:rotate(0)}69%,77%{transform:rotate(-14deg)}}
+ @keyframes chat{0%,100%{transform:scale(1,1)}48%{transform:scale(.78,.24)}}
+ @keyframes wave{0%,100%{transform:rotate(0)}17%,46%,76%{transform:rotate(117deg)}32%,61%,86%{transform:rotate(84deg)}}
+ @keyframes offer{0%,100%{transform:rotate(0)}30%,70%{transform:rotate(78deg)}50%{transform:rotate(61deg)}}
+ @keyframes greet{0%,100%{transform:rotate(0)}30%,63%{transform:rotate(6deg)}}
+ @keyframes hop{0%,100%{transform:none}15%,85%{transform:scale(1.04,.93)}48%{transform:translateY(-18px) scale(.98,1.02)}}
+ @keyframes shrink{50%{transform:scaleX(.7);opacity:.07}}
+ @keyframes speak{from{opacity:0;transform:scale(.78) translateX(-8px)}}
+ @keyframes specs{from{transform:translateY(-11px);opacity:0}}
+ @keyframes book{50%{transform:translateY(-2px) rotate(2deg)}}
+}
+.buddy.reading .paw,.buddy.idle .paw{transform:rotate(-32deg) scale(.8,.75)}
+.buddy .paw{transform-box:view-box}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes wave{0%,100%{transform:rotate(0)}17%,46%,76%{transform:rotate(91deg) scale(1.13,1.19)}32%,61%,86%{transform:rotate(61deg) scale(1.07,1.12)}}
+}

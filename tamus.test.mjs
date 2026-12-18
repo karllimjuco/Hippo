@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-const {companion}=await import('data:text/javascript;base64,'+fs.readFileSync('src/tamus.js').toString('base64'))
+function readBundle(){return fs.readFileSync('src/mascot.js','utf8')+'\n'+fs.readFileSync('src/tamus.js','utf8').split('\n').slice(1).join('\n')}
+const {companion}=await import('data:text/javascript;base64,'+Buffer.from(readBundle()).toString('base64'))
 const real=Date.now
 let clock=real(),today=1,state
 Date.now=()=>clock
