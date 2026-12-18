@@ -1,0 +1,44 @@
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),assert=require('assert')
+if(fs.existsSync('build/Hippo.apk')){
+ const zip=require('fflate').unzipSync(fs.readFileSync('build/Hippo.apk'))
+ for(let f of ['app.js','style.css','index.html','samples/alice.txt','pdf.worker.mjs','eng.traineddata.gz'])assert.deepStrictEqual(Buffer.from(zip['assets/'+f]),fs.readFileSync('assets/'+f))
+ console.log('APK assets match')
+}
+let server=http.createServer((req,res)=>{
+ let f=req.url==='/'?'index.html':req.url.slice(1)
+ if(f.includes('..')||!fs.existsSync('assets/'+f))return res.writeHead(404).end()
+ res.setHeader('Content-Type',({js:'text/javascript',mjs:'text/javascript',css:'text/css',html:'text/html',txt:'text/plain',woff2:'font/woff2'})[f.split('.').pop()]||'application/octet-stream')
+ fs.createReadStream('assets/'+f).pipe(res)
+})
+server.listen(0,'127.0.0.1',async()=>{
+ let br
+ try{
+ br=await chromium.launch({headless:true})
+ let p=await br.newPage({viewport:{width:392,height:844},hasTouch:true})
+ p.setDefaultTimeout(7000)
+ p.on('pageerror',console.error);p.on('console',m=>console.log(m.text().slice(0,200)))
+ let click=a=>p.locator('[data-a="'+a+'"]').first().click(),snap=name=>p.screenshot({path:'build/'+name+'.png'})
+ await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForSelector('.cover');await snap('Library')
+ await click('read:alice');await p.waitForSelector('.words');await snap('Reader');await p.mouse.click(355,450);await p.waitForTimeout(500);await p.mouse.click(195,400);await snap('Menu')
+ console.log(await p.locator('#controls').innerText());assert(await p.locator('.words').evaluate(w=>w.scrollLeft)>0)
+ await click('stats');await click('notes');await p.fill('#quote','Alice was beginning');await click('saveNote');await p.waitForSelector('[data-a="deleteNote:0"]');await click('close');await click('bookmark');await p.keyboard.press('Escape');await click('mode:E Ink');await snap('Ink');await click('tab:Activity');await snap('Activity')
+ await click('tab:Library');await click('mode:Liquid Glass');await click('more:alice')
+ const dl=p.waitForEvent('download');await click('export');await (await dl).saveAs('build/sample.epub');await click('close')
+ await p.setInputFiles('#file','build/sample.epub');await p.waitForFunction(()=>document.querySelectorAll('.book').length===5)
+ let aux=await br.newPage();await aux.setContent('<h1>Book sample</h1><p>A PDF to EPUB conversion test</p>');await aux.pdf({path:'build/test.pdf'})
+ await p.setInputFiles('#file','build/test.pdf');await p.waitForFunction(()=>document.querySelectorAll('.book').length===6)
+ await snap('Imports');await p.locator('footer button').first().click();await click('convert');await click('run:text');await p.waitForSelector('[data-a=export]');assert((await p.locator('dialog').innerText()).includes('conversion test'));await click('close')
+ await p.reload();await click('read:alice');await p.waitForSelector('.words');assert(await p.locator('.words').evaluate(w=>w.scrollLeft)>0)
+ await p.keyboard.press('Escape')
+ await aux.setContent('<canvas width="850" height="400"></canvas><script>let ctx=document.querySelector("canvas").getContext("2d");ctx.font="38px Arial";ctx.fillText("A printed page for testing",40,120)</script>')
+ await aux.pdf({path:'build/scan.pdf'})
+ await p.setInputFiles('#file','build/scan.pdf');await p.waitForFunction(()=>document.querySelectorAll('.book').length===7)
+ await p.locator('footer button').first().click();await click('convert');await click('run:ocr');await p.waitForSelector('[data-a=export]',{timeout:25000});console.log(await p.locator('dialog').innerText());await click('close')
+ await p.setInputFiles('#file',{name:'sample.cbz',mimeType:'application/zip',buffer:Buffer.from(require('fflate').zipSync({'1.png':fs.readFileSync('build/Library.png'),'2.png':fs.readFileSync('build/Reader.png')}))})
+ await p.waitForFunction(()=>document.querySelectorAll('.book').length===8);await p.locator('.cover').first().click();await p.waitForSelector('#page img');await p.mouse.click(30,400);await p.waitForTimeout(450);await p.mouse.click(200,400);assert((await p.locator('#controls').innerText()).includes('2 / 2'));console.log('PASS')
+ }catch(err){console.error(err);process.exitCode=1}finally{await br?.close();server.close()}
+})
+
+
+
+

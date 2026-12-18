@@ -1,0 +1,9 @@
+node_modules/
+build/
+assets/
+*.part
+*.pass
+*.p12
+*.apk
+*.jks
+.env*
