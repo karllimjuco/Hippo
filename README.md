@@ -1,6 +1,12 @@
 # Hippo
 
-Android testing release 0.6.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.6.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.7.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.7.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+
+## New in 0.7.0
+
+Select Curl in the reader's Aa preferences. Drag from a corner or inside a page, pause to peek, then flick forward or pull back to cancel. A second finger retracts the curl and starts pinch zoom. Long press text away from the outer 20 pixels to select it. E Ink and reduced motion keep instant turns.
+
+The bend uses a cylindrical projection with a fixed binding. Release speed affects momentum, timing and paper sound. The curved area uses an approximate text snapshot during motion. PDF and comic previews reuse their rendered page on release. Run node curl.test.cjs after building to test the geometry and gestures.
 
 ## New in 0.6.0
 
@@ -67,9 +73,3 @@ The script generates a local testing key on first use. Keep hippo.p12 and hippo.
 ## Credits
 
 The four offline editions include their full Project Gutenberg notices in samples. See [Alice](https://www.gutenberg.org/ebooks/11), [Holmes](https://www.gutenberg.org/ebooks/1661), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) and [Moby-Dick](https://www.gutenberg.org/ebooks/2701). Font, icon and software licenses are bundled in assets/NOTICES.txt. No user library or signing material is included.
-
-
-
-
-
-

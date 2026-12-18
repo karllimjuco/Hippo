@@ -1,59 +1,123 @@
-// Reflect the lifted region across the perpendicular bisector of the drag.
-export function beginFold(page,under,d,startY){
- const W=page.clientWidth,H=page.clientHeight
- const el=(cls,parent)=>{let x=document.createElement('div');x.className=cls;parent.append(x);return x}
- const stage=el('foldStage',page.parentNode)
- page.before(stage)
- stage.append(under)
- const flap=el('foldFlap',page.parentNode)
- const back=el('foldBack',flap)
- const words=page.querySelector('.words')
- const media=page.querySelector('canvas,img')
- if(media){let ghost=document.createElement('canvas');ghost.width=media.naturalWidth||media.width;ghost.height=media.naturalHeight||media.height;ghost.getContext('2d').drawImage(media,0,0);back.append(ghost)}
- if(words){let copy=words.cloneNode(true);back.append(copy);copy.scrollLeft=words.scrollLeft}
- let lastX=0,lastY=startY
- const origin=d>0?W:0
- let removed=false
- // Keep the binding stationary. Constrain the fold's slope by its distance
- // from both spine ends, easing it flat toward the end of a turn.
+// Orthographic projection of an inextensible sheet wrapped around a cylinder.
+// Coordinates along the axis are unchanged. Across it, arc length Rθ maps to R sin θ.
+const limit=(n,a,b)=>Math.min(b,Math.max(a,n))
+export function shouldTurn(dx,v,width){
+ const distance=Math.abs(dx),speed=v*Math.sign(dx)
+ if(distance<Math.max(14,width*.045)||speed<-.32)return false
+ return distance+limit(speed*135,-width*.25,width*.42)>width*.32
+}
+export function geometry(W,H,d,x,y,reach,fy){
+ const inset=d>0?W-x:x
+ const grip=inset*Math.min(1,reach/Math.min(72,W*.2))
+ const travel=reach/2+grip
+ const edge=1-Math.min(1,Math.min(y,H-y)/(H*.38))
+ const corner=Math.sign(y-H/2)*edge*.28*Math.exp(-Math.abs(fy-y)/38)
+ const slope=limit((y-fy)/Math.max(42,reach)+corner,-1.4,1.4)
+ const lean=slope*Math.min(1,reach/40)
+ // Keep both ends of the binding outside the bending region.
+ const bound=lean>0?H-y:y
+ const budget=Math.max(0,W-travel)
+ const k=Math.sign(lean)*Math.min(Math.abs(lean),2*budget/(bound+Math.sqrt(bound*bound+2*reach*budget)||1))
+ const nx=d/Math.hypot(1,k),ny=k*Math.abs(nx)
+ const c=nx*(d>0?W:0)+ny*y-Math.abs(nx)*grip-reach/(2*Math.abs(nx))
+ const radius=Math.max(0,Math.min(W*.088,reach*.26,(c-Math.min(0,nx*W)-Math.max(0,ny*H))*.61))
+ return {nx,ny,c,radius}
+}
+function texture(page,W,H,scale){
+ const src=document.createElement('canvas')
+ src.width=Math.ceil(W*scale);src.height=Math.ceil(H*scale)
+ const g=src.getContext('2d'),words=page.querySelector('.words'),m=page.querySelector('canvas,img')
+ g.scale(scale,scale)
+ if(m){
+  const w=m.naturalWidth||m.width,h=m.naturalHeight||m.height,s=Math.min(W/w,H/h)
+  g.drawImage(m,(W-s*w)/2,(H-s*h)/2,w*s,h*s)
+ }else if(words?.firstChild){
+  // Snapshot only visible lines. Leave the live selectable text in place underneath.
+  const style=getComputedStyle(words),box=words.getBoundingClientRect(),h=parseFloat(style.lineHeight)
+  const node=words.firstChild,range=new Range(),touch=document.getElementById('touch')
+  g.fillStyle=style.color;g.font=style.fontSize+' '+style.fontFamily;g.textBaseline='middle'
+  const old=touch.style.pointerEvents;touch.style.pointerEvents='none'
+  try{
+   for(let y=box.top+h/2;y<box.bottom;y+=h){
+    const a=document.caretRangeFromPoint(box.left+1,y),b=document.caretRangeFromPoint(box.right-1,y)
+    if(a?.startContainer!==node||b?.startContainer!==node||b.startOffset<=a.startOffset)continue
+    range.setStart(node,a.startOffset);range.setEnd(node,b.startOffset)
+    const line=range.getClientRects()[0]
+    if(line&&Math.abs(line.y+line.height/2-y)<h*.55)g.fillText(range.toString(),line.x,line.y+line.height/2,line.width)
+   }
+  }finally{touch.style.pointerEvents=old}
+ }
+ return src
+}
+export function beginFold(page,under,d,startY,startX=d>0?page.clientWidth:0){
+ const W=page.clientWidth,H=page.clientHeight,S=Math.min(devicePixelRatio,1.6,1600/Math.max(W,H))
+ page.querySelector('.corner')?.remove()
+ const end=Math.max(72,2*(d>0?startX:W-startX))
+ const ink=texture(page,W,H,S),paper=getComputedStyle(page).backgroundColor
+ const stage=document.createElement('div'),flap=document.createElement('canvas')
+ stage.className='foldStage';flap.className='foldFlap'
+ page.before(stage);stage.append(under);page.after(flap)
+ flap.width=ink.width;flap.height=ink.height
+ const g=flap.getContext('2d'),extent=Math.hypot(W,H)+2
+ let lastX=0,lastY=startY,removed=false,frame=0
+ function draw(){
+  frame=0
+  const {nx,ny,c,radius:r}=geometry(W,H,d,startX,startY,lastX,lastY)
+  const base=c-Math.PI*r/2
+  const point=(u,v)=>(nx*u-ny*v)+'px '+(ny*u+nx*v)+'px'
+  page.style.clipPath='polygon('+[point(-extent,-extent),point(base+.65,-extent),point(base+.65,extent),point(-extent,extent)].join(',')+')'
+  g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H)
+  g.transform(nx,ny,-ny,nx,0,0)
+  const strength=Math.min(1,lastX/38,Math.max(0,end-lastX)/55)
+  const shade=g.createLinearGradient(base+r,0,base+r+12+r,0)
+  shade.addColorStop(0,'rgba(0,0,0,'+.24*strength+')');shade.addColorStop(1,'transparent')
+  g.fillStyle=shade;g.fillRect(base+r,-extent,12+r,2*extent)
+  function strip(u,v,a,b,back,light,flat=false){
+   if(Math.abs(b-a)<.001)return
+   g.save()
+   const ratio=(b-a)/(v-u)
+   g.beginPath();g.rect(Math.min(a,b)-.5,-extent,Math.abs(b-a)+1,extent*2);g.clip()
+   g.translate(a,0);g.scale(ratio,1);g.translate(-u,0)
+   g.transform(nx,-ny,ny,nx,0,0)
+   if(flat){
+    g.shadowColor='rgba(0,0,0,'+.30*strength+')';g.shadowBlur=15*S;g.shadowOffsetY=5*S
+   }
+   g.fillStyle=paper;g.fillRect(0,0,W,H)
+   g.shadowColor='transparent'
+   g.globalAlpha=back ? .105 : 1;g.drawImage(ink,0,0,W,H)
+   g.globalAlpha=Math.abs(light)*strength;g.fillStyle=light>0?'white':'black';g.fillRect(0,0,W,H)
+   g.restore()
+  }
+  if(r>.01){
+   const steps=16
+   for(let i=0;i<steps;i++){
+    const a=i*Math.PI/steps,b=(i+1)*Math.PI/steps,theta=(a+b)/2
+    const light=.18*Math.sin(2*theta)**2-.32*Math.sin(theta)**6-.045*theta/Math.PI
+    strip(base+r*a,base+r*b,base+r*Math.sin(a),base+r*Math.sin(b),i>=steps/2,light)
+   }
+  }
+  strip(2*c-base,extent,base,2*c-extent,true,-.045,true)
+ }
  function move(length,y){
   if(removed)return
-  lastX=length;lastY=y
-  const reach=Math.min(2*W,Math.max(.05,length))
-  const bias=Math.max(-1,Math.min(1,(startY/H-.5)*2))
-  const slope=Math.max(-.65,Math.min(.65,(y-startY)/Math.max(140,reach)-bias*.36))
-  const bound=slope<0?startY:H-startY
-  const limit=(W-reach/2)/(Math.max(1,bound)+reach*.5)
-  const tilt=Math.sign(slope)*Math.min(Math.abs(slope),limit)*Math.min(1,reach/28)
-  const dx=-d*reach,dy=reach*tilt
-  const len=Math.hypot(dx,dy),nx=dx/len,ny=dy/len
-  const c=nx*origin+ny*startY+len/2
-  function clip(sign){
-   let a=[[0,0],[W,0],[W,H],[0,H]],out=[]
-   for(let i=0;i<4;i++){
-    let [x,y]=a[i],[u,v]=a[(i+1)%4]
-    let p=(x*nx+y*ny-c)*sign,q=(u*nx+v*ny-c)*sign
-    if(p>=0)out.push([x,y])
-    if((p<0)!==(q<0))out.push([x+(u-x)*p/(p-q),y+(v-y)*p/(p-q)])
-   }
-   return out.length<3?'inset(100%)':'polygon('+out.map(([x,y])=>x+'px '+y+'px').join(',')+')'
-  }
-  page.style.clipPath=clip(1)
-  back.style.clipPath=clip(-1)
-  back.style.transform='matrix('+[1-2*nx*nx,-2*nx*ny,-2*nx*ny,1-2*ny*ny,2*c*nx,2*c*ny]+')'
-  const angle=Math.atan2(-nx,ny)*180/Math.PI
-  let stop=(Math.abs(nx)*W+Math.abs(ny)*H)/2 + nx*W/2+ny*H/2-c
-  back.style.setProperty('--shade','linear-gradient('+angle+'deg, transparent '+(stop-1)+'px,#0003 '+stop+'px,#fff3 '+(stop+12)+'px,transparent '+(stop+65)+'px)')
+  lastX=Math.max(0,length);lastY=y
+  if(!frame)frame=requestAnimationFrame(draw)
  }
- return {d,move,finish(commit){
-  let from=lastX,initial=lastY,start=performance.now()
+ return {d,move,finish(commit,velocity=0,interrupt=false){
+  cancelAnimationFrame(frame)
+  const from=lastX,initial=lastY,start=performance.now(),delta=(commit?end:0)-from
+  const duration=interrupt?110:limit((commit?355:245)*Math.sqrt(Math.abs(delta)/(2*W))/(1+Math.abs(velocity)*.46),125,360)
+  const tangent=limit(velocity*duration/(delta||1),0,2.8)
   return new Promise(resolve=>{function animate(now){
-   let u=Math.max(0,Math.min(1,(now-start)/(commit?290:180))),t=u*u*(3-2*u)
-   move(from+(commit?2*W-from:-from)*t,initial+(startY-initial)*t)
-   if(!removed&&u<1)requestAnimationFrame(animate);else resolve()
+   if(removed)return resolve()
+   const u=limit((now-start)/duration,0,1),t=u*u*(3-2*u)+tangent*u*(1-u)**2
+   lastX=from+delta*t;lastY=initial+(startY-initial)*t
+   draw()
+   if(u<1)requestAnimationFrame(animate);else resolve()
   }requestAnimationFrame(animate)})
- },remove(){removed=true;stage.remove();flap.remove();page.style.clipPath=''}}
+ },remove(){removed=true;cancelAnimationFrame(frame);stage.remove();flap.remove();page.style.clipPath=''}}
 }
+
 export function paperSound(ctx,rate=1){
  const size=Math.floor(.36*ctx.sampleRate),buf=ctx.createBuffer(1,size,ctx.sampleRate)
  const ch=buf.getChannelData(0)

@@ -5,7 +5,7 @@ import {mascot} from './mascot.js'
 import {createFocus} from './focus.js'
 import {companion} from './tamus.js'
 import * as dex from './dex.js'
-import {beginFold,paperSound,tint} from './turn.js'
+import {shouldTurn,beginFold,paperSound,tint} from './turn.js'
 import {commons,gallery} from './online.js'
 import {art} from './art.js'
 import {get,set,del} from 'idb-keyval'
@@ -211,15 +211,16 @@ async function layout(){
  }else num=active.count
  index=Math.round(active.pos*(num-1));await show(index);if(!controls.hidden)menu()
 }
-async function show(i){
+async function show(i,preview){
  let v=++version
  if(content){
  let w=$('#page .words')
  if(scrolling)w.scrollTop=active.pos*(w.scrollHeight-w.clientHeight)
  else w.scrollLeft=i*innerWidth
  }else if(doc){
- let canvas=await paintPdf(i);if(v===version){page.replaceChildren(canvas);restoreAreas(i);pdfWords(canvas,doc,i).catch(()=>{})}
+ let canvas=preview||await paintPdf(i);if(v===version){page.replaceChildren(canvas);restoreAreas(i);pdfWords(canvas,doc,i).catch(()=>{})}
  }else{
+ if(preview){page.replaceChildren(preview);restoreAreas(i);return}
  let img=new window.Image(),url=URL.createObjectURL(active.chapter?await chapterPage(active,i):pic(z,keys[i]));img.src=url
  try{await img.decode();if(v===version){page.replaceChildren(img);restoreAreas(i)}}finally{URL.revokeObjectURL(url)}
  }}
@@ -235,28 +236,33 @@ function prepareSound(){
  if(!opt.rustle)return
  try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}
 }
-function feedback(){
+function feedback(velocity){
  if(opt.haptic){if(window.HippoNative)HippoNative.pulse();else navigator.vibrate?.(9)}
- if(opt.rustle&&audio)paperSound(audio,swipeRate);swipeRate=1
+ if(opt.rustle&&audio)paperSound(audio,velocity?clamp(.88+Math.abs(velocity)*.36,.88,1.65):1)
 }
 function jump(p){
  active.pos=Math.max(0,Math.min(1,p));index=Math.round(active.pos*(num-1));active.progress=Math.round(active.pos*100);show(index).catch(fail);save();if(!controls.hidden)menu()
 }
 function effect(){return opt.mode==='ink'||matchMedia('(prefers-reduced-motion:reduce)').matches?'Instant':opt.turn}
 const target=d=>index+d*(active.rtl?-1:1)
-function lift(d,y){
+function lift(d,y,x){
  let dest=target(d)
  if(dest<0||dest>=num||effect()!=='Curl')return
  const under=document.createElement('div');under.className='under'
- flip=beginFold(page,under,d,y)
+ settlePinch();flip=beginFold(page,under,d,y,x)
  if(content){
  let w=$('#page .words').cloneNode(true);under.append(w);w.scrollLeft=dest*innerWidth
- }else if(active.chapter)chapterPage(active,dest).then(blob=>{let img=new window.Image(),url=URL.createObjectURL(blob);img.src=url;under.append(img);img.decode().catch(()=>{}).finally(()=>URL.revokeObjectURL(url))}).catch(()=>{})
- else if(doc)paintPdf(dest).then(c=>under.append(c)).catch(()=>{})
- else{
- let img=new window.Image(),url=URL.createObjectURL(pic(z,keys[dest]));img.src=url;under.append(img);img.decode().catch(()=>{}).finally(()=>URL.revokeObjectURL(url))
- }}
-async function turn(d,y=innerHeight/2){
+ }else{
+  // Share one render between the moving preview and the final page.
+  flip.preview=(async()=>{
+   if(doc)return paintPdf(dest)
+   const blob=active.chapter?await chapterPage(active,dest):pic(z,keys[dest])
+   const img=new window.Image(),url=URL.createObjectURL(blob)
+   try{img.src=url;await img.decode();return img}finally{URL.revokeObjectURL(url)}
+  })().then(node=>{if(under.isConnected)under.append(node);return node}).catch(()=>null)
+ }
+}
+async function turn(d,y=innerHeight/2,velocity=0){
  if(!active||turning||zoom>1||selection)return
  const epoch=turnSession
  let dest=target(d)
@@ -264,13 +270,17 @@ async function turn(d,y=innerHeight/2){
  if(dest<0||dest>=num){toast(dest<0?'Beginning of book':'End of book');return}
  turning=true;controls.hidden=true
  try{
- let mode=effect();feedback()
+ let mode=effect()
+ if(flip&&flip.d!==d){flip.remove();flip=null}
+ feedback(velocity)
  if(mode==='Curl'){
  if(!flip)lift(d,y)
- await flip.finish(true)
+ await flip.finish(true,velocity)
  }else if(mode==='Slide'||mode==='Fade')await page.animate([{opacity:1},{opacity:0,transform:mode==='Slide'?'translateX('+(-d*32)+'%)':'none'}],{duration:135}).finished
  if(!active||epoch!==turnSession)return
- await show(dest);if(!active||epoch!==turnSession)return;if(dest>index)focus.forward();let prev=active.pos;index=dest;position();stats.progress(active,content,prev,num);save();widget()
+ const preview=await flip?.preview
+ if(!active||epoch!==turnSession)return
+ await show(dest,preview);if(!active||epoch!==turnSession)return;if(dest>index)focus.forward();let prev=active.pos;index=dest;position();stats.progress(active,content,prev,num);save();widget()
  if(mode!=='Instant'&&mode!=='Curl')page.animate([{opacity:.62},{opacity:1}],{duration:140})
  }catch(err){if(active)fail(err)}finally{if(epoch===turnSession){flip?.remove();flip=null;turning=false}}
 }
@@ -323,7 +333,7 @@ function selectTo(x,y){
  }}
 function startSelection(){
  if(!active||!drag||flip)return
- if(zoom===1&&(drag[0]<20||drag[0]>innerWidth-20)&&effect()==='Curl'){lift(drag[0]<32?-1:1,drag[1]);flip?.move(24,drag[1]);return}
+ if(zoom===1&&(drag[0]<20||drag[0]>innerWidth-20)&&effect()==='Curl'){lift(drag[0]<32?-1:1,drag[1],drag[0]);flip?.move(24,drag[1]);return}
  let [x,y]=drag
  if(content){
  let o=offsetAt(x,y);if(o==null)return
@@ -395,7 +405,16 @@ function saveMark(note=''){
 function cancelDrag(){
  clearTimeout(hold);drag=pan=axis=null;flip?.remove();flip=null
 }
+let closingFold,trail=[]
+function settlePinch(){closingFold?.remove();closingFold=null}
+function sample(x,now){
+ trail.push({x,now})
+ while(trail.length>1&&now-trail[0].now>95)trail.shift()
+ const a=trail[0]
+ return (a.x-x)/Math.max(16,now-a.now)
+}
 function cancelAll(){
+ settlePinch()
  turnSession++;turning=false;cancelDrag();clearSelection();fingers.clear();pinch=null;swallow=false;lastTap=null;transform(1,0,0)
 }
 touch.oncontextmenu=e=>e.preventDefault()
@@ -405,12 +424,16 @@ touch.onpointerdown=ev=>{
  const x=ev.clientX,y=ev.clientY
  fingers.set(ev.pointerId,[x,y])
  if(fingers.size>1){
+  if(flip){
+   const f=closingFold=flip;flip=null
+   f.finish(false,0,true).then(()=>{if(closingFold===f)settlePinch()})
+  }
   cancelDrag();clearSelection();controls.hidden=true;swallow=true;lastTap=null
   pinch={...pair(),zoom,tx,ty};return
  }
  if(choice){clearSelection();swallow=true;return}
  if(zoom>1){pan={x,y,tx,ty};if(content){drag=[x,y];hold=setTimeout(()=>{pan=null;startSelection()},430)}return}
- if((x<18||x>innerWidth-18)&&(y<65||y>innerHeight-65)&&effect()==='Curl')tools.previewCorner(page,x>innerWidth/2);dragAt=performance.now();prepareSound();drag=[x,y];axis=null
+ if((x<18||x>innerWidth-18)&&(y<65||y>innerHeight-65)&&effect()==='Curl')tools.previewCorner(page,x>innerWidth/2);trail=[];sample(x,performance.now());prepareSound();drag=[x,y];axis=null
  hold=setTimeout(startSelection,430)
 }
 touch.onpointermove=ev=>{
@@ -428,10 +451,10 @@ touch.onpointermove=ev=>{
  if(selection)return selectTo(x,y)
  if(!axis&&Math.hypot(dx,dy)>9){
   clearTimeout(hold)
-  axis=Math.abs(dx)>.85*Math.abs(dy)||flip?'x':'y'
+  axis=Math.abs(dx)>.85*Math.abs(dy)||flip||((drag[0]<32||drag[0]>innerWidth-32)&&(drag[1]<85||drag[1]>innerHeight-85)&&Math.abs(dx)>4)?'x':'y'
  }
- if(axis!=='x')return
- if(!flip&&Math.abs(dx)>10)lift(Math.sign(dx),drag[1])
+ sample(x,performance.now());if(axis!=='x')return
+ if(!flip&&Math.abs(dx)>10)lift(Math.sign(dx),drag[1],drag[0])
  if(flip)flip.move(Math.max(0,flip.d*dx),y)
 }
 touch.onpointercancel=cancelAll
@@ -459,9 +482,11 @@ touch.onpointerup=async ev=>{
  if(Math.abs(delta)>innerHeight*.28&&(active.chapter||active.chapters?.length))await chapterSkip(delta<0?1:-1)
  return
  }
- swipeRate=clamp(.85+Math.abs(dx)/Math.max(40,performance.now()-dragAt)*.45,.75,1.7)
- if(Math.abs(dx)>innerWidth*.21&&(!flip||flip.d===Math.sign(dx)))return turn(Math.sign(dx),y)
- if(flip){let f=flip;turning=true;await f.finish(false);if(f===flip){cancelDrag();turning=false}return}
+ const speed=sample(px,performance.now()),velocity=speed*Math.sign(dx)
+ if((effect()==='Curl'?shouldTurn(dx,speed,innerWidth):Math.abs(dx)>innerWidth*.21)&&(!flip||flip.d===Math.sign(dx))){
+  return turn(Math.sign(dx),y,velocity)
+ }
+ if(flip){let f=flip;turning=true;await f.finish(false,speed*f.d);if(f===flip){cancelDrag();turning=false}return}
  if(axis)return
  if(x>.24&&x<.76&&opt.double!=='Off'){
   if(lastTap&&Date.now()-lastTap.t<340&&Math.hypot(px-lastTap.x,py-lastTap.y)<45){lastTap=null;controls.hidden=true;if(opt.double==='Bookmark')return action('bookmark');if(opt.double==='Next page')return turn(active.rtl?-1:1);if(opt.double==='Controls')return menu();transform(2.4,-1.4*px,-1.4*py);return}
@@ -667,7 +692,7 @@ const systemDark=matchMedia('(prefers-color-scheme: dark)')
 const night=()=>opt.autoDark?systemDark.matches:opt.dark
 systemDark.onchange=()=>{theme();if(active)layout().catch(fail)}
 const stats=insights({read,write,time,total,button})
-let pendingRestore,sharedFile,shelfHold,heldCover,swipeRate=1,dragAt=0,previewed=false
+let pendingRestore,sharedFile,shelfHold,heldCover
 const allRooms=()=>[...tools.rooms,...(opt.rooms||[])]
 const genres=()=>books.filter(b=>b.chapter)
 function bundle(list){

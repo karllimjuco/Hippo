@@ -1,0 +1,50 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+require('./preview.cjs')
+;(async()=>{
+ const {geometry,shouldTurn}=await import('data:text/javascript;base64,'+fs.readFileSync('src/turn.js').toString('base64'))
+ for(const d of [-1,1]){
+  assert(shouldTurn(d*50,d*.9,392))
+  assert(!shouldTurn(d*50,0,392))
+  assert(!shouldTurn(d*190,-d*.7,392))
+  for(const y of [5,412,825])for(let reach=1;reach<780;reach+=7){
+   const {nx,ny,c,radius}=geometry(392,844,d,d>0?370:22,y,reach,410)
+   assert(Math.abs(nx*nx+ny*ny-1)<1e-6)
+   if(reach<740)assert(c-radius*Math.PI/2>=Math.min(0,nx*392)+Math.max(0,ny*844)-1e-6)
+  }
+ }
+ const br=await chromium.launch(),p=await br.newPage({viewport:{width:392,height:844},hasTouch:true})
+ try{
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto('http://127.0.0.1:4173')
+  await p.click('[data-a="read:alice"]');await p.waitForSelector('#page .words');await p.waitForTimeout(400)
+  const pos=()=>p.locator('#page .words').evaluate(n=>n.scrollLeft)
+  const save=name=>p.screenshot({path:'build/'+name+'.png'})
+  const wait=()=>p.waitForSelector('.foldFlap',{state:'detached',timeout:2500})
+  const m=p.mouse
+  await m.move(380,813);await m.down();await m.move(220,670,{steps:6});await p.waitForTimeout(500);await save('Corner')
+  assert.equal(await pos(),0);assert(await p.locator('.foldFlap').count())
+  await m.move(375,809,{steps:4});await m.up();await wait();assert.equal(await pos(),0)
+  await m.move(300,397);await m.down();await m.move(120,390,{steps:7});await p.waitForTimeout(180);await save('Middle');await m.up();await wait()
+  assert.equal(await pos(),392)
+  await m.move(10,13);await m.down();await m.move(176,145,{steps:6});await save('Reverse');await p.waitForTimeout(140);await m.up();await wait();assert.equal(await pos(),0)
+  const cdp=await p.context().newCDPSession(p)
+  const fire=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))})
+  await fire('touchStart',[[370,390]]);await fire('touchMove',[[240,390]]);await p.waitForSelector('.foldFlap')
+  await fire('touchStart',[[240,390],[130,390]]);await fire('touchMove',[[330,390],[50,390]]);await fire('touchEnd',[])
+  await wait();await p.waitForSelector('#resetZoom');assert.equal(await pos(),0);await p.click('#resetZoom');await p.keyboard.press('Escape')
+  const pdf=await br.newPage()
+  await pdf.setContent('<h1>First page</h1><h1 style="break-before:page">Second page</h1>')
+  await pdf.pdf({path:'build/curl.pdf'})
+  await p.setInputFiles('#file','build/curl.pdf')
+  await p.waitForFunction(()=>document.querySelectorAll('.book').length===5)
+  await p.locator('.cover').first().click();await p.waitForSelector('#page canvas');await p.waitForTimeout(400)
+  await m.move(380,410);await m.down();await m.move(160,390,{steps:6})
+  await p.waitForSelector('.under canvas')
+  await p.evaluate(()=>window.preview=document.querySelector('.under canvas'))
+  await m.up();await wait()
+  assert(await p.evaluate(()=>window.preview===document.querySelector('#page canvas')))
+  assert.deepEqual(errors,[])
+  console.log('Spine limits, velocity, holding, cancellation, forward, reverse and curl-to-pinch and PDF preview reuse passed')
+ }finally{await br.close()}
+})().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})
