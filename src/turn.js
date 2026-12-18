@@ -8,14 +8,24 @@ export function beginFold(page,under,d,startY){
  const flap=el('foldFlap',page.parentNode)
  const back=el('foldBack',flap)
  const words=page.querySelector('.words')
+ const media=page.querySelector('canvas,img')
+ if(media){let ghost=document.createElement('canvas');ghost.width=media.naturalWidth||media.width;ghost.height=media.naturalHeight||media.height;ghost.getContext('2d').drawImage(media,0,0);back.append(ghost)}
  if(words){let copy=words.cloneNode(true);back.append(copy);copy.scrollLeft=words.scrollLeft}
  let lastX=0,lastY=startY
  const origin=d>0?W:0
+ let removed=false
+ // Keep the binding stationary. Constrain the fold's slope by its distance
+ // from both spine ends, easing it flat toward the end of a turn.
  function move(length,y){
+  if(removed)return
   lastX=length;lastY=y
-  const t=Math.min(1,length/(2*W))
-  const lift=(.5-startY/H)*Math.min(length*1.5,180)*(1-t)
-  let dx=-d*Math.max(.1,length),dy=(y-startY)*(1-t)+lift
+  const reach=Math.min(2*W,Math.max(.05,length))
+  const bias=Math.max(-1,Math.min(1,(startY/H-.5)*2))
+  const slope=Math.max(-.65,Math.min(.65,(y-startY)/Math.max(140,reach)-bias*.36))
+  const bound=slope<0?startY:H-startY
+  const limit=(W-reach/2)/(Math.max(1,bound)+reach*.5)
+  const tilt=Math.sign(slope)*Math.min(Math.abs(slope),limit)*Math.min(1,reach/28)
+  const dx=-d*reach,dy=reach*tilt
   const len=Math.hypot(dx,dy),nx=dx/len,ny=dy/len
   const c=nx*origin+ny*startY+len/2
   function clip(sign){
@@ -38,11 +48,11 @@ export function beginFold(page,under,d,startY){
  return {d,move,finish(commit){
   let from=lastX,initial=lastY,start=performance.now()
   return new Promise(resolve=>{function animate(now){
-   let u=Math.min(1,(now-start)/(commit?260:175)),t=1-(1-u)**3
+   let u=Math.max(0,Math.min(1,(now-start)/(commit?290:180))),t=u*u*(3-2*u)
    move(from+(commit?2*W-from:-from)*t,initial+(startY-initial)*t)
-   if(u<1)requestAnimationFrame(animate);else resolve()
+   if(!removed&&u<1)requestAnimationFrame(animate);else resolve()
   }requestAnimationFrame(animate)})
- },remove(){stage.remove();flap.remove();page.style.clipPath=''}}
+ },remove(){removed=true;stage.remove();flap.remove();page.style.clipPath=''}}
 }
 export function paperSound(ctx){
  const size=Math.floor(.36*ctx.sampleRate),buf=ctx.createBuffer(1,size,ctx.sampleRate)

@@ -1,8 +1,15 @@
 # Hippo
 
-Android testing release 0.2.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.2.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.3.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.3.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
 
-## New in 0.2.0
+## New in 0.3.0
+
+- In Search, choose Manga and enter a title. Choose a MangaDex release by language and group. Swipe right or tap the left edge to advance. Tap the center for chapter navigation. Opened chapters appear individually on the shelf. An internet connection is required to reopen a chapter.
+- In paged mode pinch to zoom up to 5×, pan with one finger and tap the zoom percentage to reset. Double tap the center of an image page to zoom. Page turns pause while zoomed.
+- Hold and drag over text, then choose Copy, Highlight or Note. Text-based PDF word positions are approximate. On image pages, mark an area instead. Convert scans using English OCR for selectable text.
+- Manga search and online reading are powered by [MangaDex](https://mangadex.org/). Search queries, covers and image requests go to MangaDex servers. Hippo sends MangaDex@Home delivery reports including URL, status, bytes, cache status and timing. Only a small temporary page cache is kept in memory. Credit goes to the groups listed on each chapter. Use only content you have permission to read. Group leaders can request removal via a repository issue with their group and affected chapter IDs. Follow the [MangaDex usage policy](https://api.mangadex.org/docs/). No ads or paid services.
+
+## Changes in 0.2.0
 
 - Drag an edge or a corner and hold to preview a fold. Pull back to cancel. Page-turn audio is enabled by default and can be toggled under Aa.
 - Hold a word in paged text and drag to mark a passage. On an original PDF or comic, hold and drag a rectangle instead. Release to add an optional note. Open the pen icon to revisit saved marks.
@@ -16,7 +23,7 @@ Android testing release 0.2.0. A private, offline-first reader with an illustrat
 - Tap + to import local PDF, EPUB, TXT or CBZ files. The 150 MB limit is an upper bound. Large books, image-heavy scans and conversion jobs may run out of memory. Choose automatic English OCR for scans or short text layers. Tap Read EPUB to open reflowable text or Save EPUB to device to keep an external copy. The reader menu shows your active format. Keep the original. Export is a basic text EPUB without complex formatting or embedded images.
 - Use the reader menu for chapter links, saved places, exact-phrase highlights, notes and text search. Progress is approximate when type size changes. Image-only EPUB and DRM are unsupported.
 - Activity squares show daily time with a three-minute inactivity cutoff. Tap a square to inspect books. Reading history and files live in this installation. Removing app data or uninstalling erases them.
-- Online features send searches to Open Library, Gutendex, Wikimedia Commons or AniList on demand. The manga search is metadata only. Selected public-domain historical plates can be imported from Commons. For modern manga use an authorized local CBZ or PDF. Remote downloads depend on network, provider availability and CORS. Download in a browser and import locally if blocked.
+- Online features send searches to Open Library, Gutendex, Wikimedia Commons or MangaDex on demand. Selected public-domain historical plates can be imported from Commons. You can also import authorized local CBZ and PDF files. Remote downloads depend on network, provider availability and CORS. Download in a browser and import locally if blocked.
 
 ## Browser preview and tests
 
@@ -37,5 +44,6 @@ The script generates a local testing key on first use. Keep hippo.p12 and hippo.
 ## Credits
 
 The four offline editions include their full Project Gutenberg notices in samples. See [Alice](https://www.gutenberg.org/ebooks/11), [Holmes](https://www.gutenberg.org/ebooks/1661), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) and [Moby-Dick](https://www.gutenberg.org/ebooks/2701). Font, icon and software licenses are bundled in assets/NOTICES.txt. No user library or signing material is included.
+
 
 
