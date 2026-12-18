@@ -1,6 +1,6 @@
 # Hippo
 
-Android testing release 0.1.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.1.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.1.1. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.1.1.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
 
 ## Start reading
 
@@ -30,3 +30,4 @@ The script generates a local testing key on first use. Keep hippo.p12 and hippo.
 ## Credits
 
 The four offline editions include their full Project Gutenberg notices in samples. See [Alice](https://www.gutenberg.org/ebooks/11), [Holmes](https://www.gutenberg.org/ebooks/1661), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) and [Moby-Dick](https://www.gutenberg.org/ebooks/2701). Font, icon and software licenses are bundled in assets/NOTICES.txt. No user library or signing material is included.
+
