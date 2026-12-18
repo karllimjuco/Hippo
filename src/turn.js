@@ -49,14 +49,20 @@ function texture(page,W,H,scale){
  }
  return src
 }
-export function beginFold(page,under,d,startY,startX=d>0?page.clientWidth:0){
- const W=page.clientWidth,H=page.clientHeight,S=Math.min(devicePixelRatio,1.6,1600/Math.max(W,H))
+export function prepareFold(page){
+ const W=page.clientWidth,H=page.clientHeight
+ const S=Math.min(devicePixelRatio,1.25,1320/Math.max(W,H))
+ return {W,H,S,ink:texture(page,W,H,S),paper:getComputedStyle(page).backgroundColor}
+}
+export function beginFold(page,under,d,startY,startX=d>0?page.clientWidth:0,prepared){
+ const {W,H,S,ink,paper}=prepared||prepareFold(page)
  page.querySelector('.corner')?.remove()
  const end=Math.max(72,2*(d>0?startX:W-startX))
- const ink=texture(page,W,H,S),paper=getComputedStyle(page).backgroundColor
- const stage=document.createElement('div'),flap=document.createElement('canvas')
+ const persistent=!!under.parentNode
+ const stage=under.parentNode||document.createElement('div'),flap=document.createElement('canvas')
  stage.className='foldStage';flap.className='foldFlap'
- page.before(stage);stage.append(under);page.after(flap)
+ if(persistent)stage.style.visibility='visible';else{page.before(stage);stage.append(under)}
+ page.after(flap)
  flap.width=ink.width;flap.height=ink.height
  const g=flap.getContext('2d'),extent=Math.hypot(W,H)+2
  let lastX=0,lastY=startY,removed=false,frame=0
@@ -80,16 +86,19 @@ export function beginFold(page,under,d,startY,startX=d>0?page.clientWidth:0){
    g.translate(a,0);g.scale(ratio,1);g.translate(-u,0)
    g.transform(nx,-ny,ny,nx,0,0)
    if(flat){
-    g.shadowColor='rgba(0,0,0,'+.30*strength+')';g.shadowBlur=15*S;g.shadowOffsetY=5*S
+    // A narrow penumbra along the free edge avoids a full-page blur per frame.
+    const edge=d>0?W:0,spread=8+12*strength
+    const shadow=g.createLinearGradient(edge,0,edge+d*spread,0)
+    shadow.addColorStop(0,'rgba(0,0,0,'+.24*strength+')');shadow.addColorStop(1,'transparent')
+    g.fillStyle=shadow;g.fillRect(edge,0,d*spread,H)
    }
    g.fillStyle=paper;g.fillRect(0,0,W,H)
-   g.shadowColor='transparent'
    g.globalAlpha=back ? .105 : 1;g.drawImage(ink,0,0,W,H)
    g.globalAlpha=Math.abs(light)*strength;g.fillStyle=light>0?'white':'black';g.fillRect(0,0,W,H)
    g.restore()
   }
   if(r>.01){
-   const steps=16
+   const steps=r<15?6:10
    for(let i=0;i<steps;i++){
     const a=i*Math.PI/steps,b=(i+1)*Math.PI/steps,theta=(a+b)/2
     const light=.18*Math.sin(2*theta)**2-.32*Math.sin(theta)**6-.045*theta/Math.PI
@@ -106,8 +115,8 @@ export function beginFold(page,under,d,startY,startX=d>0?page.clientWidth:0){
  return {d,move,finish(commit,velocity=0,interrupt=false){
   cancelAnimationFrame(frame)
   const from=lastX,initial=lastY,start=performance.now(),delta=(commit?end:0)-from
-  const duration=interrupt?110:limit((commit?355:245)*Math.sqrt(Math.abs(delta)/(2*W))/(1+Math.abs(velocity)*.46),125,360)
-  const tangent=limit(velocity*duration/(delta||1),0,2.8)
+  const duration=interrupt?80:limit((commit?210:155)*Math.sqrt(Math.abs(delta)/(2*W))/(1+Math.abs(velocity)*.47),85,210)
+  const tangent=limit(velocity*duration/(delta||1),commit?1.15:.8,2.8)
   return new Promise(resolve=>{function animate(now){
    if(removed)return resolve()
    const u=limit((now-start)/duration,0,1),t=u*u*(3-2*u)+tangent*u*(1-u)**2
@@ -115,10 +124,12 @@ export function beginFold(page,under,d,startY,startX=d>0?page.clientWidth:0){
    draw()
    if(u<1)requestAnimationFrame(animate);else resolve()
   }requestAnimationFrame(animate)})
- },remove(){removed=true;cancelAnimationFrame(frame);stage.remove();flap.remove();page.style.clipPath=''}}
+ },remove(){removed=true;cancelAnimationFrame(frame);if(persistent)stage.style.visibility='hidden';else stage.remove();flap.remove();page.style.clipPath=''}}
 }
 
-export function paperSound(ctx,rate=1){
+const rustles=new WeakMap()
+function rustleBuffer(ctx){
+ if(rustles.has(ctx))return rustles.get(ctx)
  const size=Math.floor(.36*ctx.sampleRate),buf=ctx.createBuffer(1,size,ctx.sampleRate)
  const ch=buf.getChannelData(0)
  let low=0,mid=0
@@ -128,6 +139,10 @@ export function paperSound(ctx,rate=1){
   const env=Math.sin(Math.PI*u)**1.7*(.32+.68*Math.cos(8*u)**2)+.25*Math.exp(-((u-.12)**2)*1300)
   ch[i]=.37*(mid-low)*env*(.8+.2*Math.sin(u*165))
  }
+ rustles.set(ctx,buf);return buf
+}
+export function paperSound(ctx,rate=1){
+ const buf=rustleBuffer(ctx)
  let src=ctx.createBufferSource();src.playbackRate.value=rate;src.buffer=buf;src.connect(ctx.destination);src.start()
 }
 export function tint(canvas,paper,text){

@@ -1,6 +1,10 @@
 # Hippo
 
-Android testing release 0.7.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.7.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.7.1. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.7.1.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+
+## New in 0.7.1
+
+Curl now reuses a paginated preview and prepares the current page texture during idle time. The next local PDF page can render ahead. This uses additional memory while the book is open. The reader keeps the existing drag and cancellation gestures and shortens the release animation to 85–210 ms, depending on distance and speed. Real completion times also depend on rendering and loading.
 
 ## New in 0.7.0
 

@@ -5,7 +5,7 @@ import {mascot} from './mascot.js'
 import {createFocus} from './focus.js'
 import {companion} from './tamus.js'
 import * as dex from './dex.js'
-import {shouldTurn,beginFold,paperSound,tint} from './turn.js'
+import {prepareFold,shouldTurn,beginFold,paperSound,tint} from './turn.js'
 import {commons,gallery} from './online.js'
 import {art} from './art.js'
 import {get,set,del} from 'idb-keyval'
@@ -201,7 +201,7 @@ function stylePage(){
 }
 async function layout(){
  if(!active)return
- cancelAll();stylePage();scrolling=!!content&&opt.turn==='Scroll'&&opt.mode!=='ink'
+ clearPreview();cancelAll();stylePage();scrolling=!!content&&opt.turn==='Scroll'&&opt.mode!=='ink'
  touch.hidden=scrolling;reader.style.touchAction=scrolling?'pan-y':'none';page.innerHTML=''
  if(content){
  let words=document.createElement('div');words.className='words';words.textContent=content;page.append(words);paintHighlights()
@@ -211,7 +211,49 @@ async function layout(){
  }else num=active.count
  index=Math.round(active.pos*(num-1));await show(index);if(!controls.hidden)menu()
 }
+// Retain a single paginated text layout across turns. Visibility keeps the
+// columns laid out without exposing a duplicate book to assistive technology.
+let textPreview,preparedInk,nextPdf,warmFrame=0,warmIdle=0
+function clearPreview(){
+ cancelAnimationFrame(warmFrame)
+ if(warmIdle)window.cancelIdleCallback?.(warmIdle)
+ textPreview?.parentNode?.remove()
+ nextPdf=textPreview=preparedInk=null
+}
+function textLayer(){
+ if(textPreview)return textPreview
+ const stage=document.createElement('div'),under=document.createElement('div')
+ stage.className='foldStage';stage.style.visibility='hidden';stage.setAttribute('aria-hidden','true')
+ under.className='under'
+ const copy=page.querySelector('.words').cloneNode(true)
+ copy.className='turnText'
+ under.append(copy);stage.append(under);page.before(stage)
+ return textPreview=under
+}
 async function show(i,preview){
+ nextPdf=preparedInk=null
+ const expected=version+1
+ await displayPage(i,preview)
+ if(version!==expected||!active||effect()!=='Curl'||scrolling)return
+ // Wait until the current page has painted and the previous fold is gone.
+ function warm(){
+  if(version!==expected||!active||flip||closingFold||zoom!==1||selection||drag||reader.hidden)return
+  if(content)textLayer().firstChild.scrollLeft=Math.min(num-1,i+1)*innerWidth
+  preparedInk=prepareFold(page)
+  // Only pre-render a local PDF neighbor. Never fetch online chapters speculatively.
+  if(doc&&!content&&i+1<num)nextPdf={index:i+1,image:paintPdf(i+1).catch(()=>null)}
+ }
+ warmFrame=requestAnimationFrame(function afterReveal(){
+  if(version!==expected)return
+  // Hit testing text during the cover reveal misses lines outside its clip.
+  if(reader.getAnimations().some(a=>a.playState==='running')){
+   warmFrame=requestAnimationFrame(afterReveal);return
+  }
+  if(window.requestIdleCallback)warmIdle=requestIdleCallback(warm,{timeout:350})
+  else warmFrame=requestAnimationFrame(warm)
+ })
+}
+async function displayPage(i,preview){
  let v=++version
  if(content){
  let w=$('#page .words')
@@ -230,7 +272,7 @@ function menu(){
 }
 function toggle(){if(!controls.hidden)controls.hidden=true;else menu()}
 function exit(){
- if(!active)return;touch.onpointercancel();tick();focus.leave();localStorage.removeItem('resumeBook');localPages=null;tools.roomSound(opt,false);window.HippoNative?.volume(false);active.closedAt=active.pos;if(active.progress===100&&active.pos>=1&&!active.finished)active.finished=date();widget();tamus.finish(active,session);save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;dex.disconnect();doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
+ if(!active)return;clearPreview();touch.onpointercancel();tick();focus.leave();localStorage.removeItem('resumeBook');localPages=null;tools.roomSound(opt,false);window.HippoNative?.volume(false);active.closedAt=active.pos;if(active.progress===100&&active.pos>=1&&!active.finished)active.finished=date();widget();tamus.finish(active,session);save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;dex.disconnect();doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
 }
 function prepareSound(){
  if(!opt.rustle)return
@@ -248,18 +290,18 @@ const target=d=>index+d*(active.rtl?-1:1)
 function lift(d,y,x){
  let dest=target(d)
  if(dest<0||dest>=num||effect()!=='Curl')return
- const under=document.createElement('div');under.className='under'
- settlePinch();flip=beginFold(page,under,d,y,x)
+ const under=content?textLayer():document.createElement('div');under.className='under'
+ settlePinch();flip=beginFold(page,under,d,y,x,preparedInk)
  if(content){
- let w=$('#page .words').cloneNode(true);under.append(w);w.scrollLeft=dest*innerWidth
+ under.firstChild.scrollLeft=dest*innerWidth
  }else{
   // Share one render between the moving preview and the final page.
   flip.preview=(async()=>{
-   if(doc)return paintPdf(dest)
+   if(doc)return nextPdf?.index===dest?nextPdf.image:paintPdf(dest)
    const blob=active.chapter?await chapterPage(active,dest):pic(z,keys[dest])
    const img=new window.Image(),url=URL.createObjectURL(blob)
    try{img.src=url;await img.decode();return img}finally{URL.revokeObjectURL(url)}
-  })().then(node=>{if(under.isConnected)under.append(node);return node}).catch(()=>null)
+  })().then(node=>{if(node&&under.isConnected)under.append(node);return node}).catch(()=>null)
  }
 }
 async function turn(d,y=innerHeight/2,velocity=0){
