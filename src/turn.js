@@ -54,7 +54,7 @@ export function beginFold(page,under,d,startY){
   }requestAnimationFrame(animate)})
  },remove(){removed=true;stage.remove();flap.remove();page.style.clipPath=''}}
 }
-export function paperSound(ctx){
+export function paperSound(ctx,rate=1){
  const size=Math.floor(.36*ctx.sampleRate),buf=ctx.createBuffer(1,size,ctx.sampleRate)
  const ch=buf.getChannelData(0)
  let low=0,mid=0
@@ -64,7 +64,7 @@ export function paperSound(ctx){
   const env=Math.sin(Math.PI*u)**1.7*(.32+.68*Math.cos(8*u)**2)+.25*Math.exp(-((u-.12)**2)*1300)
   ch[i]=.37*(mid-low)*env*(.8+.2*Math.sin(u*165))
  }
- let src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);src.start()
+ let src=ctx.createBufferSource();src.playbackRate.value=rate;src.buffer=buf;src.connect(ctx.destination);src.start()
 }
 export function tint(canvas,paper,text){
  let ctx=canvas.getContext('2d'),data=ctx.getImageData(0,0,canvas.width,canvas.height),p=data.data

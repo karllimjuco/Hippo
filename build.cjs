@@ -17,3 +17,5 @@ fs.writeFileSync('assets/NOTICES.txt',dirs.map(d=>{let dir='node_modules/'+d,lic
 
 fs.appendFileSync('assets/style.css','\n'+fs.readFileSync('src/mascot.css','utf8'))
 fs.appendFileSync('assets/style.css','\n'+fs.readFileSync('src/focus.css','utf8'))
+
+fs.appendFileSync('assets/style.css','\n'+fs.readFileSync('src/extra.css','utf8'))

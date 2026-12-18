@@ -1,6 +1,15 @@
 # Hippo
 
-Android testing release 0.5.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.5.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.6.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.6.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+
+## New in 0.6.0
+
+- Open Reading Rooms from Home to choose one of six combinations of type, paper and ambience or save your own. In Settings, open Tools & library for font import, the Tamus wardrobe, a quick guide and backups. Tamus changes through the day and earns accessories as you read.
+- Hold selectable text to copy, highlight in four colors, annotate or define a word. Define sends the chosen English word to [Free Dictionary API](https://dictionaryapi.dev/) on a cache miss. The reader also offers margin cropping for PDFs, double-tap preferences, chapter swipes and a last-closed position under Bookmarks & chapters.
+- Activity includes a monthly calendar, reading hours, session and speed estimates and a shareable yearly text recap. Set genres in book details. New metrics begin with this update.
+- Android adds a Continue Reading widget, volume-key page turns and file sharing into Hippo. From a MangaDex series menu, open the chapter menu to save an authorized chapter offline. Save only where permitted. Offline chapter images stay on that device.
+- Backup & sync creates a passphrase-encrypted snapshot of books, annotations, settings, fonts and reading history up to 190 MB. Keep the passphrase safe. Restore only your own trusted backups. Android can link a single document in a compatible cloud storage provider. Push and pull manually, one device at a time. Restore replaces the local library and push replaces the linked file. Changes do not merge. Back up first.
+- Run node features.test.cjs and node extras.test.cjs separately after building. The latter uses a Windows font, a live dictionary lookup and a simulated comic provider. Test the widget, hardware keys, sharing and linked storage on Android before relying on them.
 
 ## New in 0.5.0
 
@@ -18,10 +27,10 @@ In Library, open the three dots and choose Tamus visits. Sometimes allows up to 
 
 ## Changes in 0.3.0
 
-- In Search, choose Manga and enter a title. Choose a MangaDex release by language and group. Swipe right or tap the left edge to advance. Tap the center for chapter navigation. Opened chapters appear individually on the shelf. An internet connection is required to reopen a chapter.
+- In Search, choose Manga and enter a title. Choose a MangaDex release by language and group. Swipe right or tap the left edge to advance. Tap the center for chapter navigation. Chapters are now grouped by series. Online chapters require a connection unless saved offline.
 - In paged mode pinch to zoom up to 5×, pan with one finger and tap the zoom percentage to reset. Double tap the center of an image page to zoom. Page turns pause while zoomed.
 - Hold and drag over text, then choose Copy, Highlight or Note. Text-based PDF word positions are approximate. On image pages, mark an area instead. Convert scans using English OCR for selectable text.
-- Manga search and online reading are powered by [MangaDex](https://mangadex.org/). Search queries, covers and image requests go to MangaDex servers. Hippo sends MangaDex@Home delivery reports including URL, status, bytes, cache status and timing. Only a small temporary page cache is kept in memory. Credit goes to the groups listed on each chapter. Use only content you have permission to read. Group leaders can request removal via a repository issue with their group and affected chapter IDs. Follow the [MangaDex usage policy](https://api.mangadex.org/docs/). No ads or paid services.
+- Manga search and online reading are powered by [MangaDex](https://mangadex.org/). Search queries, covers and image requests go to MangaDex servers. Hippo sends MangaDex@Home delivery reports including URL, status, bytes, cache status and timing. Streaming keeps a temporary page cache in memory. Saving offline stores the chosen chapter on this device. Credit goes to the groups listed on each chapter. Use only content you have permission to read. Group leaders can request removal via a repository issue with their group and affected chapter IDs. Follow the [MangaDex usage policy](https://api.mangadex.org/docs/). No ads or paid services.
 
 ## Changes in 0.2.0
 

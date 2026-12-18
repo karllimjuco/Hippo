@@ -60,10 +60,11 @@ export function companion({read,write,button,esc,closeIcon,day}){
    state.last=now;state.count=count+1;state.day=today;persist()
   }
   skip=false
-  const actor=(pose,n)=>'<button class="actor" data-a="tamus:hello" aria-label="Talk to Tamus">'+mascot(pose,n)+'</button>'
-  if(!visible)return tab==='Home'?'<div class="tamus idle">'+actor('idle',0)+'</div>':''
+  const actor=(pose,n)=>'<button class="actor" data-a="tamus:hello" aria-label="Talk to Tamus">'+mascot(pose,n,opt.outfit)+'</button>'
+  const h=new Date().getHours(),scene=h<6||h>=22?'sleepy':h<12?'morning':h<17?'idle':'evening'
+  if(!visible)return tab==='Home'?'<div class="tamus idle">'+actor(scene,0)+'</div>':''
   const action=(pair,cls)=>pair?button(pair[0],null,pair[1],cls):''
-  const pose=visible.cheer?'cheer':visible.glasses?'reading':visible.id?'pick':'wave'
+  const pose=!books.length?'curious':visible.cheer?'cheer':visible.glasses?'reading':visible.id?'pick':'wave'
   return '<section class="tamus" aria-label="Tamus">'+actor(pose,visible.text.split(/\s+/).length)+'<div class="dialogue"><div class="speech"><p aria-live="polite">'+esc(visible.text)+'</p>'+button('tamus:hide',closeIcon,'','dismiss','Dismiss Tamus')+'</div><div class="replies">'+action(visible.primary,'yes')+action(visible.secondary,'later')+'</div></div></section>'
  }
  return {render,dismiss,finish,manual}

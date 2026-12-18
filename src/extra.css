@@ -1,0 +1,30 @@
+.quick,.rooms,.monthGrid{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.quick{margin:8px 0 20px}.quick button,.guide{font-size:13px;font-weight:700;background:var(--line)}
+.rooms button{border:2px solid transparent;display:flex;flex-direction:column;align-items:flex-start;padding:8px 7px 12px;text-align:left;border-radius:18px;overflow-wrap:anywhere;font-size:14px;gap:6px}
+.rooms .chosen{border-color:var(--accent)}.rooms button div{border-radius:12px;font-size:32px;line-height:72px;text-align:center;width:100%}
+.monthGrid{grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.monthGrid button{aspect-ratio:1;padding:0;min-height:0;font-size:13px}
+.readDay{color:var(--bg);background:var(--accent);font-weight:bold}.hourly{display:flex;height:64px;align-items:end;gap:3px}.hourly i{flex:1;background:var(--accent);border-radius:3px}
+.wrapped,.wardrobe{text-align:center;border-radius:20px;margin:12px 0;background:#f9edda;color:#57311b;padding:16px}
+.wrapped{padding:24px}.wrapped p{line-height:2}.wrapped svg,.wardrobe svg{width:124px;height:auto;overflow:visible}
+#choices{display:grid;grid-template-columns:repeat(4,auto);padding:4px 6px;max-width:96vw;box-shadow:0 8px 22px #0002}
+#choices button{font-size:13px;min-height:35px;padding:0 8px}
+.swatches{grid-column:1/-1;display:flex;align-items:center;justify-content:space-evenly;border-top:1px solid #fff3;padding:6px}
+#choices .swatch{min-height:23px;width:32px;margin:0 4px;border:1px solid #fff6}
+#lens{position:fixed;pointer-events:none;border:1px solid var(--line);border-radius:26px;background:var(--paper);box-shadow:0 4px 20px #0003;font:22px/52px Lora;padding:0 12px;max-width:174px;overflow:hidden;white-space:nowrap;z-index:5}
+::highlight(mark0){background:#ffdc72;color:#2b2418}::highlight(mark1){background:#8ce0bc;color:#152a22}::highlight(mark2){background:#95d6ff;color:#112638}::highlight(mark3){background:#ffafc9;color:#2e1e24}
+.c0{background:#ffdc72}.c1{background:#8ce0bc}.c2{background:#95d6ff}.c3{background:#ffafc9}.mark{opacity:.62}
+.corner{position:absolute;width:36px;height:36px;bottom:0;box-shadow:0 0 12px #0003}
+.rightCorner{right:0;background:linear-gradient(135deg,#aaa,white 50%,transparent 51%)}.leftCorner{left:0;background:linear-gradient(-135deg,#aaa,white 50%,transparent 51%)}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#reader .bar{flex-wrap:wrap}
+@media(prefers-reduced-motion:no-preference){
+.buddy.curious .head{animation:curious 3s infinite ease-in-out}.buddy.sleepy .mouth{animation:yawn 4s infinite}.buddy.sleepy .blink{animation:restEyes 4s infinite}.coffee{animation:sip 5s ease-in-out infinite}.steam{animation:mist 1.5s infinite}
+.buddy.evening .paw,.buddy.papers .paw{transform:rotate(-32deg) scale(.8,.75)}.buddy.papers .littleBook{animation:shuffle .9s ease-in-out infinite}
+.party{animation:fall 1.7s ease-in both}.corner{animation:peek .5s ease-out both}
+@keyframes peek{from,to{opacity:0;transform:scale(.2)}50%{transform:scale(1);opacity:1}}
+@keyframes shuffle{50%{transform:translateY(-6px) rotate(-8deg)}}
+@keyframes mist{to{opacity:0;transform:translateY(-12px)}}
+@keyframes sip{35%,65%{transform:translate(16px,-32px)}}
+@keyframes curious{25%{transform:rotate(-8deg)}75%{transform:rotate(7deg)}}
+}
+@media(max-width:350px){.quick button{font-size:12px;padding:2px}.rooms button{font-size:12px}}

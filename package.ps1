@@ -5,7 +5,7 @@ $j=(Get-ChildItem "$t/jdk*/bin" | Select-Object -First 1).FullName
 New-Item -ItemType Directory -Force build,build/classes | Out-Null
 & "$t/aapt2.exe" compile --dir res -o build/res.zip
 & "$t/aapt2.exe" link -I "$t/android.jar" --manifest AndroidManifest.xml -A assets -o build/unsigned.apk build/res.zip
-& "$j/javac.exe" --release 8 -classpath "$t/android.jar" -d build/classes ReaderActivity.java Dex.java
+& "$j/javac.exe" --release 8 -classpath "$t/android.jar" -d build/classes ReaderActivity.java Dex.java HippoWidget.java
 & "$j/jar.exe" cf build/code.jar -C build/classes .
 & "$j/java.exe" -cp "$t/r8.jar" com.android.tools.r8.D8 --min-api 26 --lib "$t/android.jar" --output build build/code.jar
 node align.cjs

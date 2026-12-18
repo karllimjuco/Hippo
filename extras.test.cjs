@@ -1,0 +1,40 @@
+const {chromium}=require('playwright'),assert=require('assert/strict'),fs=require('fs')
+require('./preview.cjs')
+;(async()=>{
+ let br=await chromium.launch(),p=await br.newPage({viewport:{width:392,height:844},hasTouch:true})
+ p.setDefaultTimeout(5000)
+ const click=name=>p.locator('[data-a="'+name+'"]:visible').last().click()
+ const snap=async name=>{await p.waitForTimeout(450);await p.screenshot({path:'build/'+name+'.png'})}
+ p.on('pageerror',e=>console.error('page',e.message))
+ p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,230))})
+ try{
+ await p.goto('http://127.0.0.1:4173');await p.waitForSelector('.cover')
+ await click('settings');await click('tools')
+ if(process.platform==='win32'){
+ const chooser=p.waitForEvent('filechooser');await click('fontImport');await (await chooser).setFiles('C:/Windows/Fonts/arial.ttf')
+ await p.waitForSelector('[data-key=font]');assert.equal(await p.inputValue('[data-key=font]'),'Font 1')
+ await p.selectOption('[data-key=font]','Lora')
+ }
+ await click('close')
+ await click('read:alice');await p.waitForSelector('.words');await p.waitForTimeout(500)
+ await p.mouse.move(164,112);await p.mouse.down();await p.waitForTimeout(500);await p.mouse.up();await click('define')
+ await p.waitForSelector('dialog h3',{timeout:13500});console.log((await p.locator('dialog').innerText()).slice(0,150))
+ await snap('Definition');await click('close');await p.keyboard.press('Escape')
+ const aux=await br.newPage();await aux.setContent('<section style="margin:175px 110px;font-size:20px">A printed page needs blank margins. This sample exercises the smart crop feature in the latest edition of Hippo. It should fit the selected paper and preserve annotations after cropping.</section>');await aux.pdf({path:'build/crop.pdf'})
+ await p.setInputFiles('#file','build/crop.pdf');await p.waitForFunction(()=>document.querySelectorAll('.book').length===5);await p.locator('.cover').first().click()
+ await p.waitForSelector('#page canvas');await p.waitForTimeout(440);await p.mouse.click(188,380);await click('prefs');await p.check('[data-key=crop]');await click('close')
+ await p.waitForFunction(()=>document.querySelector('#page canvas')?.crop?.[2]<.92);await snap('Cropped');await p.keyboard.press('Escape')
+ const series='example',chapter=i=>({id:'md-test'+i,kind:'manga',title:'Test chapter '+i,author:'Test',series,seriesTitle:'Test series',chapter:'test'+i,label:String(i),groups:'Hippo tests',last:i,added:0,time:0,pos:0,progress:0,marks:[],rtl:true})
+ await p.evaluate(books=>localStorage.books=JSON.stringify(books),[chapter(1),chapter(2)])
+ await p.route('**/dex?*',route=>{
+ let url=decodeURIComponent(route.request().url());if(url.includes('at-home'))return route.fulfill({json:{baseUrl:'https://sample.mangadex.network',chapter:{hash:'sample',data:['1.png','2.png']}}})
+ return route.fulfill({contentType:'image/png',body:fs.readFileSync('build/Cropped.png')})
+ })
+ await p.reload();await p.waitForSelector('.cover');assert.equal(await p.locator('.cover').count(),1)
+ await click('shelf:md-test2');await click('more:md-test1');await click('offline');await click('saveChapter');await p.waitForSelector('[data-a=removeChapter]');await click('close')
+ await p.unroute('**/dex?*');await p.route('**/dex?*',r=>r.abort());await p.reload()
+ await click('shelf:md-test2');await click('read:md-test1');await p.waitForSelector('#page img');await p.mouse.click(20,300);await p.waitForTimeout(680)
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.books)[0].progress),100)
+ console.log('Custom font, PDF crop, grouped shelf and offline comic fixture passed')
+ }catch(err){console.error(err);await snap('ExtraError');process.exitCode=1}finally{await br.close();process.exit(process.exitCode||0)}
+})()

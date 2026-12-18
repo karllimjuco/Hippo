@@ -53,7 +53,7 @@ export function createFocus({read,write,date,ago,sheet,dialog,reader,controls,bu
   if(state.phase==='work')historyDay().ms+=elapsed
   if(state.left<=0){
    const work=state.phase==='work'
-   silence();state.phase=work?'done':'ready'
+   silence();window.dispatchEvent(new Event('roomResume'));state.phase=work?'done':'ready'
    if(work){
     const day=historyDay()
     day.completed++;day.finishedMs+=state.duration;day.pages+=state.pages
@@ -69,7 +69,7 @@ export function createFocus({read,write,date,ago,sheet,dialog,reader,controls,bu
  }
  function pause(){
   if(!running)return
-  advance();silence();save();update()
+  advance();silence();window.dispatchEvent(new Event('roomResume'));save();update()
  }
  function leave(){
   pause();hud.replaceChildren()
@@ -83,7 +83,7 @@ export function createFocus({read,write,date,ago,sheet,dialog,reader,controls,bu
   if(!state||running||complete())return
   dialog.close();controls.hidden=true
   resetIdle();running=true;anchor=performance.now()
-  if(options.chime)audio.ready()
+  window.dispatchEvent(new Event('roomPause'));if(options.chime)audio.ready()
   if(state.phase==='work')audio.play(options.sound)
   if(options.awake)wakeScreen(true)
   interval=setInterval(advance,250);save();update()

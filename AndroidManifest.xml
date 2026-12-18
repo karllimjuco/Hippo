@@ -1,11 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.hippo.pocketreader" android:versionCode="7" android:versionName="0.5.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.hippo.pocketreader" android:versionCode="8" android:versionName="0.6.0">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.VIBRATE"/>
 <application android:label="Hippo" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-<activity android:name=".ReaderActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
+<activity android:name=".ReaderActivity" android:launchMode="singleTop" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-</activity></application></manifest>
+<intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/>
+<data android:mimeType="application/pdf"/><data android:mimeType="application/epub+zip"/><data android:mimeType="application/vnd.comicbook+zip"/><data android:mimeType="application/x-cbz"/><data android:mimeType="text/plain"/></intent-filter>
+</activity>
+<receiver android:name=".HippoWidget" android:exported="false" android:label="Hippo · Continue reading">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver></application></manifest>
 
 
 

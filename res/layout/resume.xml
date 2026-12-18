@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/resumeBox" android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp" android:background="@drawable/widgetbg" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:src="@drawable/icon" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="Hippo"/>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingLeft="12dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Continue reading" android:textSize="12sp" android:textColor="#84472C"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/current" android:maxLines="2" android:ellipsize="end" android:textStyle="bold" android:textSize="16sp" android:textColor="#482719"/>
+</LinearLayout></LinearLayout>
