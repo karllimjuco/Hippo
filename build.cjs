@@ -16,3 +16,4 @@ const dirs=['@fontsource/inter','@fontsource/lora','lucide','fflate','idb-keyval
 fs.writeFileSync('assets/NOTICES.txt',dirs.map(d=>{let dir='node_modules/'+d,license=fs.readdirSync(dir).find(f=>/^licen[cs]e/i.test(f));return d+'\n'+(license?fs.readFileSync(dir+'/'+license,'utf8'):require('./'+dir+'/package.json').license)}).join('\n\n'))
 
 fs.appendFileSync('assets/style.css','\n'+fs.readFileSync('src/mascot.css','utf8'))
+fs.appendFileSync('assets/style.css','\n'+fs.readFileSync('src/focus.css','utf8'))

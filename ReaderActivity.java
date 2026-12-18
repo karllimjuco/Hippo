@@ -34,6 +34,7 @@ public class ReaderActivity extends Activity {
    }
   });
   web.addJavascriptInterface(new Object(){
+   @JavascriptInterface public void keepAwake(boolean on){web.post(()->web.setKeepScreenOn(on));}
    @JavascriptInterface public void pulse(){web.post(()->web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK));}
    @JavascriptInterface public void exportBook(String encoded){
     if(encoded.length()>48000000)return;
@@ -55,9 +56,10 @@ public class ReaderActivity extends Activity {
   if(request==11&&pending!=null){if(result==RESULT_OK&&intent!=null)try(OutputStream out=getContentResolver().openOutputStream(intent.getData())){out.write(pending);}catch(Exception err){Toast.makeText(this,"Save failed",Toast.LENGTH_SHORT).show();}pending=null;}
  }
  public void onBackPressed(){web.evaluateJavascript("window.hippoBack && window.hippoBack()",value->{if(!"true".equals(value))moveTaskToBack(true);});}
- protected void onPause(){web.onPause();super.onPause();}
+ protected void onPause(){web.setKeepScreenOn(false);web.evaluateJavascript("window.hippoPause?.()",null);web.onPause();super.onPause();}
  protected void onResume(){super.onResume();web.onResume();}
 }
+
 
 
 

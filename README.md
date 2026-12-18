@@ -1,8 +1,16 @@
 # Hippo
 
-Android testing release 0.4.1. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.4.1.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.5.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.5.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
 
-## New in 0.4.1
+## New in 0.5.0
+
+Tap the center of a page, then the three dots and Focus Mode. The default Pomodoro runs for 25 minutes with an optional 5-minute break. Other reading/break presets are 10/2, 45/10 and 60/15. Custom sessions allow 1–180 reading minutes and 1–60 break minutes.
+
+The running timer is hidden by default. Choose a countdown or bottom line to see progress. Open Focus Mode again to pause, resume or stop. Leaving the reader or hiding the app pauses the timer. Tap the paused time to resume. A completion button lets you choose a break or continue reading without a timer. Sessions never restart automatically.
+
+Ambience is generated offline. Optional sound, vibration and screen-awake settings depend on the device. Tamus follows your existing visit and motion preferences. Activity includes an expandable Focus section after you begin a session. Timed minutes count foreground session time, including partial sessions. Breaks are excluded. Average duration and forward page turns refer to completed sessions. Page turns count discrete forward gestures, not scrolling, page jumps or unique pages. Run node focus.test.cjs for an accelerated browser test.
+
+## Changes in 0.4.1
 
 Tamus is the smiling brown hippo on the launcher. Tamus waves, blinks, reads and celebrates with a hop. Dialogue appears in a speech bubble beside him. Tap his full-body character on Home to get a reading tip or let him pick a book from the shelf. His occasional visits can also celebrate a finished book or daily goal. He stays off reading pages.
 
@@ -50,6 +58,7 @@ The script generates a local testing key on first use. Keep hippo.p12 and hippo.
 ## Credits
 
 The four offline editions include their full Project Gutenberg notices in samples. See [Alice](https://www.gutenberg.org/ebooks/11), [Holmes](https://www.gutenberg.org/ebooks/1661), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) and [Moby-Dick](https://www.gutenberg.org/ebooks/2701). Font, icon and software licenses are bundled in assets/NOTICES.txt. No user library or signing material is included.
+
 
 
 

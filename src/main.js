@@ -1,3 +1,4 @@
+import {createFocus} from './focus.js'
 import {companion} from './tamus.js'
 import * as dex from './dex.js'
 import {beginFold,paperSound,tint} from './turn.js'
@@ -21,6 +22,7 @@ function ago(n){let d=new Date();d.setDate(d.getDate()-n);return date(d)}
 const time=s=>s<60?Math.floor(s)+'s':(s>=3600?Math.floor(s/3600)+'h ':'')+Math.floor(s%3600/60)+'m'
 const total=d=>Object.values(log[d]||{}).reduce((a,b)=>a+b,0)
 const tamus=companion({read,write,button,esc:e,closeIcon:X,day:date})
+const focus=createFocus({read,write,date,ago,sheet,dialog,reader,controls,button,opt,getBook:()=>active,resetIdle:()=>{last=stamp=Date.now()}})
 async function start(){
  if(!books){books=[]
  for(let [id,title,author] of [['alice','Alice’s Adventures in Wonderland','Lewis Carroll'],['holmes','The Adventures of Sherlock Holmes','Arthur Conan Doyle'],['pride','Pride and Prejudice','Jane Austen'],['whale','Moby-Dick','Herman Melville']]){
@@ -46,7 +48,7 @@ function draw(){
  html+=tamus.render({tab,books,opt,seconds:total(date())})
  if(tab==='Library')html+=(filter?button('clear',X,e(filter)):'')+grid(list.filter(b=>!filter||(filter==='Reading'?b.progress<100&&b.last:filter==='Finished'?b.progress===100:b.folder===filter)))
  if(tab==='Home')html+='<div class="panel"><div class="row"><div><small>Today’s reading</small><h2>'+time(total(date()))+' / '+opt.goal+'m</h2></div>'+circle('tab:Activity',ArrowRight,'Activity')+'</div><progress style="width:100%;accent-color:var(--accent)" max="'+opt.goal*60+'" value="'+total(date())+'"></progress></div><h2>Continue reading</h2>'+grid(books.filter(b=>b.last&&b.progress<100).sort((a,b)=>b.last-a.last).slice(0,2))+'<h2>Recently added</h2>'+grid(books.slice().sort((a,b)=>b.added-a.added).slice(0,4))
- if(tab==='Activity')html+=activity()
+ if(tab==='Activity')html+=activity()+focus.stats()
  if(tab==='Search')html+=tabs(['Library','PDFs','Classics','Manga'],searchMode,'source')+'<form id="search" class="row"><input aria-label="Search titles" placeholder="Title or author" value="'+e(query)+'">'+circle('submit',Search,'Search')+'</form><div id="results">'+(searchMode==='Library'?grid(list.filter(b=>(b.title+' '+b.author).toLowerCase().includes(query.toLowerCase()))):(searchMode==='Manga'?item('gallery',Download,'Hokusai Manga · historic prints'):'')+'<p class="mut">'+(searchMode==='PDFs'?'Search public domain PDF scans on Wikimedia Commons.':searchMode==='Manga'?'Search MangaDex to read online. Pages stream from MangaDex@Home.':'Search Project Gutenberg via Gutendex for downloadable classics.')+'</p>')+'</div>'
  main.innerHTML=html
  if($('#search'))$('#search').onsubmit=ev=>{ev.preventDefault();search().catch(fail)}
@@ -151,7 +153,7 @@ function saveFile(bytes){
 let scrolling=false,drag,flip,turning=false,audio
 function tick(){
  let now=Date.now()
- if(active&&!document.hidden&&!dialog.open&&now-last<180000&&stamp){
+ if(active&&!document.hidden&&!dialog.open&&!focus.onBreak()&&(focus.working()||now-last<180000)&&stamp){
  let s=Math.min((now-stamp)/1000,3);if(s>0){session+=s;active.time+=s;let d=log[date()]??={};d[active.id]=(d[active.id]||0)+s}
  }stamp=now
 }
@@ -168,7 +170,7 @@ async function openBook(b){
  else{z=await archive(file);keys=images(z)}
  }
  active=b;b.last=last=stamp=Date.now();session=0;toast('');reader.hidden=false;main.hidden=nav.hidden=controls.hidden=true
- try{await document.fonts.load('19px Lora');await layout();if(b.chapter)toast('MangaDex · '+b.groups+' · Swipe right to advance',2400)}catch(err){exit();throw err}
+ try{await document.fonts.load('19px Lora');await layout();focus.update();if(b.chapter)toast('MangaDex · '+b.groups+' · Swipe right to advance',2400)}catch(err){exit();throw err}
 }
 function position(){
  if(!active)return
@@ -211,7 +213,7 @@ function menu(){
 }
 function toggle(){if(!controls.hidden)controls.hidden=true;else menu()}
 function exit(){
- if(!active)return;touch.onpointercancel();tick();tamus.finish(active,session);save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;dex.disconnect();doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
+ if(!active)return;touch.onpointercancel();tick();focus.leave();tamus.finish(active,session);save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;dex.disconnect();doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
 }
 function prepareSound(){
  if(!opt.rustle)return
@@ -252,7 +254,7 @@ async function turn(d,y=innerHeight/2){
  await flip.finish(true)
  }else if(mode==='Slide'||mode==='Fade')await page.animate([{opacity:1},{opacity:0,transform:mode==='Slide'?'translateX('+(-d*32)+'%)':'none'}],{duration:135}).finished
  if(!active||epoch!==turnSession)return
- await show(dest);if(!active||epoch!==turnSession)return;index=dest;position();save()
+ await show(dest);if(!active||epoch!==turnSession)return;if(dest>index)focus.forward();index=dest;position();save()
  if(mode!=='Instant'&&mode!=='Curl')page.animate([{opacity:.62},{opacity:1}],{duration:140})
  }catch(err){if(active)fail(err)}finally{if(epoch===turnSession){flip?.remove();flip=null;turning=false}}
 }
@@ -537,7 +539,8 @@ async function action(a){
  case 'exit':exit();break
  case 'bookmark':{let m=active.marks.findIndex(p=>Math.abs(p-active.pos)<.0001);if(m===-1)active.marks.push(active.pos);else active.marks.splice(m,1);save();menu();toast(m===-1?'Bookmark added':'Bookmark removed');break}
  case 'prefs':options(true);break
- case 'stats':tick();sheet(active.title,'<h3>'+active.progress+'% complete</h3><p>Session · '+time(session)+'<br>Total · '+time(active.time)+'</p>'+(active.kind==='pdf'?item('readerFormat',Book,active.converted?(active.original?'Read EPUB':'Read original PDF'):'Convert to EPUB'):'')+(active.chapter?item('browseChapters',Book,'MangaDex · '+e(active.groups))+item('nextChapter',ArrowRight,'Next chapter'):'')+item('contents',Bookmark,'Bookmarks & chapters')+item('notes',PenLine,'Highlights & notes')+item('prefs',Settings,'Reading preferences')+(!content?item('direction',ArrowRight,active.rtl?'Switch to left-to-right':'Switch to right-to-left'):'')+(content?item('find',Search,'Search in book'):''));break
+ case 'focus':focus.act(id);break
+ case 'stats':tick();sheet(active.title,'<h3>'+active.progress+'% complete</h3><p>Session · '+time(session)+'<br>Total · '+time(active.time)+'</p>'+item('focus:open',Clock,'<span class="focusLabel">'+focus.label()+'</span>')+(active.kind==='pdf'?item('readerFormat',Book,active.converted?(active.original?'Read EPUB':'Read original PDF'):'Convert to EPUB'):'')+(active.chapter?item('browseChapters',Book,'MangaDex · '+e(active.groups))+item('nextChapter',ArrowRight,'Next chapter'):'')+item('contents',Bookmark,'Bookmarks & chapters')+item('notes',PenLine,'Highlights & notes')+item('prefs',Settings,'Reading preferences')+(!content?item('direction',ArrowRight,active.rtl?'Switch to left-to-right':'Switch to right-to-left'):'')+(content?item('find',Search,'Search in book'):''));break
  case 'resetZoom':cancelAll();break
  case 'copyText':await copyText();break
  case 'quickMark':saveMark();break
@@ -588,6 +591,7 @@ function paintHighlights(){
  CSS.highlights.set('quotes',new Highlight(...ranges))
 }
 start().catch(fail)
+
 
 
 
