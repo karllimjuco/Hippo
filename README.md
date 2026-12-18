@@ -1,8 +1,14 @@
 # Hippo
 
-Android testing release 0.3.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.3.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
+Android testing release 0.4.0. A private, offline-first reader with an illustrated two-column shelf. Download Hippo-0.4.0.apk under Releases. Android 8 or later with a current Android System WebView is required. The reader uses modern Chromium APIs. Android hardware testing is pending.
 
-## New in 0.3.0
+## New in 0.4.0
+
+Tamus is the smiling brown hippo on the launcher. Tap his portrait on Home to get a reading tip or let him pick a book from the shelf. His occasional visits can also celebrate a finished book or daily goal. He stays off reading pages.
+
+In Library, open the three dots and choose Tamus visits. Sometimes allows up to two automatic visits per local day, Rarely allows one, and Off hides Tamus in the app. Manual visits do not count toward this limit. His responses and timing run locally without notifications, accounts or an AI service. Run node tamus.test.mjs to check the timing rules.
+
+## Changes in 0.3.0
 
 - In Search, choose Manga and enter a title. Choose a MangaDex release by language and group. Swipe right or tap the left edge to advance. Tap the center for chapter navigation. Opened chapters appear individually on the shelf. An internet connection is required to reopen a chapter.
 - In paged mode pinch to zoom up to 5×, pan with one finger and tap the zoom percentage to reset. Double tap the center of an image page to zoom. Page turns pause while zoomed.
@@ -44,6 +50,7 @@ The script generates a local testing key on first use. Keep hippo.p12 and hippo.
 ## Credits
 
 The four offline editions include their full Project Gutenberg notices in samples. See [Alice](https://www.gutenberg.org/ebooks/11), [Holmes](https://www.gutenberg.org/ebooks/1661), [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342) and [Moby-Dick](https://www.gutenberg.org/ebooks/2701). Font, icon and software licenses are bundled in assets/NOTICES.txt. No user library or signing material is included.
+
 
 
 

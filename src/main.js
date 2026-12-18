@@ -1,3 +1,4 @@
+import {companion} from './tamus.js'
 import * as dex from './dex.js'
 import {beginFold,paperSound,tint} from './turn.js'
 import {commons,gallery} from './online.js'
@@ -8,7 +9,7 @@ import {esc as e,parse,data,pdf,render,convert,archive,images,pic,epub} from './
 const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),dialog=$('dialog'),reader=$('#reader'),page=$('#page'),controls=$('#controls'),touch=$('#touch')
 const icon=i=>createElement(i).outerHTML,button=(a,i,t='',cls='',name='')=>'<button class="'+cls+'" data-a="'+e(a)+'" aria-label="'+e(name||t||a.split(':')[0])+'">'+(i?icon(i):'')+t+'</button>',item=(a,i,t)=>button(a,i,t,'item'),circle=(a,i,name)=>button(a,i,'','circle',name)
 const read=(k,d)=>JSON.parse(localStorage.getItem(k)||'null')??d,write=(k,v)=>localStorage.setItem(k,JSON.stringify(v))
-let books=read('books',null),log=read('log',{}),opt={mode:'glass',dark:false,sort:'Recent',size:19,margin:25,spacing:1.65,font:'Lora',paper:'Ivory',turn:'Curl',haptic:true,rustle:true,grain:12,align:'left',goal:20,...read('opt',{})}
+let books=read('books',null),log=read('log',{}),opt={tamus:'Sometimes',mode:'glass',dark:false,sort:'Recent',size:19,margin:25,spacing:1.65,font:'Lora',paper:'Ivory',turn:'Curl',haptic:true,rustle:true,grain:12,align:'left',goal:20,...read('opt',{})}
 let tab='Library',filter='',query='',picked,active,content,doc,z,keys,num=1,index=0,last,session=0,stamp=0,timer,version=0,network=[],searchMode='Library'
 const save=()=>{write('books',books.map(({img,...b})=>b));write('opt',opt);write('log',log)}
 const book=id=>books.find(x=>x.id===id)
@@ -19,6 +20,7 @@ function date(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padSt
 function ago(n){let d=new Date();d.setDate(d.getDate()-n);return date(d)}
 const time=s=>s<60?Math.floor(s)+'s':(s>=3600?Math.floor(s/3600)+'h ':'')+Math.floor(s%3600/60)+'m'
 const total=d=>Object.values(log[d]||{}).reduce((a,b)=>a+b,0)
+const tamus=companion({read,write,button,esc:e,closeIcon:X,day:date})
 async function start(){
  if(!books){books=[]
  for(let [id,title,author] of [['alice','Alice’s Adventures in Wonderland','Lewis Carroll'],['holmes','The Adventures of Sherlock Holmes','Arthur Conan Doyle'],['pride','Pride and Prejudice','Jane Austen'],['whale','Moby-Dick','Herman Melville']]){
@@ -41,6 +43,8 @@ function draw(){
  theme();nav.innerHTML=['Home','Library','Activity','Search'].map((t,i)=>button('tab:'+t,[BookOpen,Library,ChartNoAxesColumn,Search][i],t,tab===t?'selected':'')).join('')
  let list=books.slice().sort((a,b)=>opt.sort==='Title'?a.title.localeCompare(b.title):opt.sort==='Progress'?b.progress-a.progress:(b.last||b.added)-(a.last||a.added))
  let html='<header><h1>'+tab+'</h1><div class="row">'+(tab==='Library'?circle('sort',ArrowDownWideNarrow,'Sort and filter'):'')+(tab==='Activity'?'':circle('add',Plus,'Add book'))+circle('settings',Ellipsis,'Settings')+'</div></header>'
+ if(tab==='Home'&&opt.tamus!=='Off')html=html.replace('<div class="row">','<div class="row">'+button('tamus:hello',null,'<img src="tamus.png" alt="">','circle sayHi','Talk to Tamus'))
+ html+=tamus.render({tab,books,opt,seconds:total(date())})
  if(tab==='Library')html+=(filter?button('clear',X,e(filter)):'')+grid(list.filter(b=>!filter||(filter==='Reading'?b.progress<100&&b.last:filter==='Finished'?b.progress===100:b.folder===filter)))
  if(tab==='Home')html+='<div class="panel"><div class="row"><div><small>Today’s reading</small><h2>'+time(total(date()))+' / '+opt.goal+'m</h2></div>'+circle('tab:Activity',ArrowRight,'Activity')+'</div><progress style="width:100%;accent-color:var(--accent)" max="'+opt.goal*60+'" value="'+total(date())+'"></progress></div><h2>Continue reading</h2>'+grid(books.filter(b=>b.last&&b.progress<100).sort((a,b)=>b.last-a.last).slice(0,2))+'<h2>Recently added</h2>'+grid(books.slice().sort((a,b)=>b.added-a.added).slice(0,4))
  if(tab==='Activity')html+=activity()
@@ -137,7 +141,7 @@ function options(readerMode=false){
  let choose=(k,label,list)=>'<label>'+label+'<select data-key="'+k+'">'+list.map(v=>'<option '+(opt[k]==v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
  let range=(k,label,min,max,step=1)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-key="'+k+'" value="'+opt[k]+'"></label>'
  let check=(k,label)=>'<label>'+label+'<input type="checkbox" data-key="'+k+'" '+(opt[k]?'checked':'')+'></label>'
- sheet(readerMode?'Reading preferences':'Hippo settings',tabs(['Liquid Glass','E Ink'],opt.mode==='ink'?'E Ink':'Liquid Glass','mode')+check('dark','Dark appearance')+choose('paper','Paper',['Ivory','Cotton','Vintage','Newsprint','Sepia','Midnight','OLED'])+range('grain','Paper grain',0,45)+choose('font','Typeface',['Lora','Inter','Georgia','monospace'])+range('size','Text size',14,36)+range('margin','Margins',12,55)+range('spacing','Line spacing',1.2,2.2,.05)+choose('align','Alignment',['left','justify'])+choose('turn','Page turn',['Curl','Slide','Fade','Instant','Scroll'])+check('haptic','Page haptics')+check('rustle','Page-turn sound')+choose('goal','Daily goal (min)',[5,10,15,20,30,45,60,90])+'<p class="mut">E Ink uses grayscale and instant turns. Reading time pauses after 3 idle minutes. Books and stats stay on this device.</p>'+item('close',Check,'Done'))
+ sheet(readerMode?'Reading preferences':'Hippo settings',tabs(['Liquid Glass','E Ink'],opt.mode==='ink'?'E Ink':'Liquid Glass','mode')+choose('tamus','Tamus visits',['Sometimes','Rarely','Off'])+check('dark','Dark appearance')+choose('paper','Paper',['Ivory','Cotton','Vintage','Newsprint','Sepia','Midnight','OLED'])+range('grain','Paper grain',0,45)+choose('font','Typeface',['Lora','Inter','Georgia','monospace'])+range('size','Text size',14,36)+range('margin','Margins',12,55)+range('spacing','Line spacing',1.2,2.2,.05)+choose('align','Alignment',['left','justify'])+choose('turn','Page turn',['Curl','Slide','Fade','Instant','Scroll'])+check('haptic','Page haptics')+check('rustle','Page-turn sound')+choose('goal','Daily goal (min)',[5,10,15,20,30,45,60,90])+'<p class="mut">E Ink uses grayscale and instant turns. Reading time pauses after 3 idle minutes. Books and stats stay on this device.</p>'+item('close',Check,'Done'))
 }
 function saveFile(bytes){
  let blob=new Blob([bytes],{type:'application/epub+zip'})
@@ -156,6 +160,7 @@ setInterval(()=>{if(active){tick();save()}},3000)
 document.addEventListener('visibilitychange',()=>{stamp=last=Date.now();if(active)save()})
 document.addEventListener('pointerdown',()=>{if(active){tick();last=Date.now()}})
 async function openBook(b){
+ tamus.dismiss()
  dialog.close();toast('Opening…')
  let text=await get(b.id+'text'),file=await get(b.id)
  content=b.original?'':text
@@ -207,7 +212,7 @@ function menu(){
 }
 function toggle(){if(!controls.hidden)controls.hidden=true;else menu()}
 function exit(){
- if(!active)return;touch.onpointercancel();tick();save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;dex.disconnect();doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
+ if(!active)return;touch.onpointercancel();tick();tamus.finish(active,session);save();active=null;version++;drag=null;flip?.remove();flip=null;reader.hidden=true;main.hidden=nav.hidden=false;dex.disconnect();doc?.destroy();doc=z=keys=content=null;page.innerHTML='';draw()
 }
 function prepareSound(){
  if(!opt.rustle)return
@@ -490,6 +495,7 @@ async function action(a){
  case 'scan':await download(network[id].url);break
  case 'gallery':sheet('Hokusai Manga','<p>Downloading public domain plates from Wikimedia Commons…</p>');await add(await gallery(request),'Hokusai Manga — Selected prints.cbz');break
  case 'fetch':await download(network[id].formats['application/epub+zip']);break
+ case 'tamus':tamus.manual(id,books,tab);draw();break
  case 'settings':options();break
  case 'sort':sheet('Sort & filter',['Recent','Title','Progress'].map(t=>item('order:'+t,opt.sort===t?Check:ArrowDownWideNarrow,t)).join('')+'<h3>Collections</h3>'+['All','Reading','Finished',...new Set(books.map(x=>x.folder).filter(Boolean))].map(t=>item('filter:'+t,Folder,e(t))).join(''));break
  case 'order':opt.sort=id;save();dialog.close();draw();break
@@ -567,7 +573,7 @@ async function changeCover(file){
 document.onclick=ev=>{let target=ev.target.closest('[data-a]');if(target){ev.preventDefault();action(target.dataset.a).catch(fail)}}
 document.onchange=ev=>{
  let t=ev.target,k=t.dataset.key
- if(k){if(k==='rustle'&&t.checked){opt.rustle=true;prepareSound();if(audio)paperSound(audio)}opt[k]=t.type==='checkbox'?t.checked:t.type==='range'||k==='goal'?+t.value:t.value;save();theme();if(active)layout().catch(fail);else draw()}
+ if(k){if(k==='tamus')tamus.dismiss();if(k==='rustle'&&t.checked){opt.rustle=true;prepareSound();if(audio)paperSound(audio)}opt[k]=t.type==='checkbox'?t.checked:t.type==='range'||k==='goal'?+t.value:t.value;save();theme();if(active)layout().catch(fail);else draw()}
  if(t.id==='seek')jump(+t.value/Math.max(1,num-1))
  if(t.id==='file'){let files=Array.from(t.files);t.value='';(async()=>{for(let f of files)await add(f)})().catch(fail)}
  if(t.id==='picture'&&t.files[0]){changeCover(t.files[0]).catch(fail);t.value=''}
@@ -583,6 +589,7 @@ function paintHighlights(){
  CSS.highlights.set('quotes',new Highlight(...ranges))
 }
 start().catch(fail)
+
 
 
 

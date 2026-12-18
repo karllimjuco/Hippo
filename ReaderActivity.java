@@ -22,7 +22,7 @@ public class ReaderActivity extends Activity {
     String url=r.getUrl().toString();if(!url.startsWith(ORIGIN))return null;
     if(url.startsWith(ORIGIN+"dex?")&&!r.isForMainFrame()&&"GET".equals(r.getMethod()))return Dex.get(r.getUrl().getQueryParameter("url"));
     String p=r.getUrl().getPath().substring(1);if(p.isEmpty())p="index.html";
-    String mime=p.endsWith(".js")||p.endsWith(".mjs")?"application/javascript":p.endsWith(".css")?"text/css":p.endsWith(".html")?"text/html":p.endsWith(".woff2")?"font/woff2":p.endsWith(".txt")?"text/plain":"application/octet-stream";
+    String mime=p.endsWith(".png")?"image/png":p.endsWith(".js")||p.endsWith(".mjs")?"application/javascript":p.endsWith(".css")?"text/css":p.endsWith(".html")?"text/html":p.endsWith(".woff2")?"font/woff2":p.endsWith(".txt")?"text/plain":"application/octet-stream";
     try{return new WebResourceResponse(mime,mime.startsWith("text/")?"UTF-8":null,getAssets().open(p));}catch(IOException ex){return new WebResourceResponse("text/plain","UTF-8",404,"Missing",null,null);}
    }
   });
@@ -58,5 +58,6 @@ public class ReaderActivity extends Activity {
  protected void onPause(){web.onPause();super.onPause();}
  protected void onResume(){super.onResume();web.onResume();}
 }
+
 
 

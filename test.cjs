@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),assert=require('assert')
 if(fs.existsSync('build/Hippo.apk')){
  const zip=require('fflate').unzipSync(fs.readFileSync('build/Hippo.apk'))
- for(let f of ['app.js','style.css','index.html','samples/alice.txt','pdf.worker.mjs','eng.traineddata.gz'])assert.deepStrictEqual(Buffer.from(zip['assets/'+f]),fs.readFileSync('assets/'+f))
+ for(let f of ['app.js','style.css','index.html','samples/alice.txt','pdf.worker.mjs','eng.traineddata.gz','tamus.png','glasses.png'])assert.deepStrictEqual(Buffer.from(zip['assets/'+f]),fs.readFileSync('assets/'+f))
  console.log('APK assets match')
 }
 let server=http.createServer((req,res)=>{
@@ -18,7 +18,11 @@ server.listen(0,'127.0.0.1',async()=>{
  p.setDefaultTimeout(7000)
  p.on('pageerror',console.error);p.on('console',m=>console.log(m.text().slice(0,200)))
  let click=a=>p.locator('[data-a="'+a+'"]').first().click(),snap=name=>p.screenshot({path:'build/'+name+'.png'})
- await p.addInitScript(()=>{window.flips=0;let play=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer?.duration>.3)window.flips++;return play.apply(this,args)}});await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForSelector('.cover');await snap('Library')
+ await p.addInitScript(()=>{window.flips=0;let play=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer?.duration>.3)window.flips++;return play.apply(this,args)}});await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForSelector('.cover');await p.waitForSelector('.tamus img');await p.waitForTimeout(600);await snap('Tamus')
+ await click('tamus:pick');await p.waitForSelector('.tamus [data-a^="read:"]');await click('tamus:hide');await p.reload();await p.waitForSelector('.cover');assert.equal(await p.locator('.tamus').count(),0)
+ await click('tab:Home');await click('tamus:hello');await click('tamus:tips');await p.waitForSelector('.tamus img[src="glasses.png"]');await p.waitForTimeout(650);await snap('TamusTip')
+ await click('settings');await p.selectOption('[data-key=tamus]','Off');await click('close');await p.reload();await click('tab:Home');assert.equal(await p.locator('.sayHi,.tamus').count(),0)
+ await click('settings');await p.selectOption('[data-key=tamus]','Sometimes');await click('close');await click('tab:Library');await snap('Library');console.log('Tamus checks passed')
  await click('read:alice');await p.waitForSelector('.words');await snap('Reader')
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.copied=s}}))
  const cdp=await p.context().newCDPSession(p)
@@ -62,6 +66,7 @@ server.listen(0,'127.0.0.1',async()=>{
  await p.waitForFunction(()=>document.querySelectorAll('.book').length===8);await p.locator('.cover').first().click();await p.waitForSelector('#page img');await pinchTest();await p.mouse.click(30,400);await p.waitForTimeout(450);await p.mouse.click(200,400);assert((await p.locator('#controls').innerText()).includes('2 / 2'));console.log('PASS')
  }catch(err){console.error(err);process.exitCode=1}finally{await br?.close();server.close()}
 })
+
 
 
 
